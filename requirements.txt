@@ -1,0 +1,38 @@
+python-dotenv
+fastapi
+uvicorn
+starlette
+pydantic
+openai
+colorlog
+yt-dlp
+openai-whisper
+pydub
+
+# Database and ORM
+sqlalchemy
+alembic
+pymysql
+asyncpg
+
+# Authentication and Security
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+
+# Email services
+aiosmtplib
+jinja2
+
+# Rate limiting and caching
+slowapi
+redis
+
+# Additional utilities
+aiofiles
+python-dateutil
+
+# File export functionality
+reportlab
+python-docx
+markdown

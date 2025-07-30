@@ -1,0 +1,131 @@
+import { createContext, useContext, useEffect, useState, useCallback, useMemo, type ReactNode } from 'react';
+import { apiClient } from '../lib/api';
+import type { User, LoginRequest, RegisterRequest } from '../types/api';
+import toast from 'react-hot-toast';
+
+interface AuthContextType {
+  user: User | null;
+  isLoading: boolean;
+  isAuthenticated: boolean;
+  login: (data: LoginRequest) => Promise<void>;
+  register: (data: RegisterRequest) => Promise<void>;
+  logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+interface AuthProviderProps {
+  children: ReactNode;
+}
+
+export function AuthProvider({ children }: AuthProviderProps) {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const isAuthenticated = useMemo(() => {
+    return !!user;
+  }, [user]);
+
+  // Initialize auth state on mount
+  useEffect(() => {
+    const initAuth = async () => {
+      try {
+        // Only try to get user data if we have tokens
+        if (apiClient.isAuthenticated()) {
+          try {
+            const userData = await apiClient.getCurrentUser();
+            setUser(userData);
+          } catch (error) {
+            console.error('Failed to get current user, clearing tokens:', error);
+            // Clear invalid tokens
+            await apiClient.logout();
+          }
+        }
+      } catch (error) {
+        console.error('Failed to initialize auth:', error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    initAuth();
+  }, []);
+
+  const login = useCallback(async (data: LoginRequest) => {
+    try {
+      setIsLoading(true);
+      const authResponse = await apiClient.login(data);
+      setUser(authResponse.user);
+      toast.success('Login successful!');
+    } catch (error: any) {
+      const message = error.response?.data?.message || 'Login failed';
+      toast.error(message);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const register = useCallback(async (data: RegisterRequest) => {
+    try {
+      setIsLoading(true);
+      const authResponse = await apiClient.register(data);
+      setUser(authResponse.user);
+      toast.success('Registration successful! Please check your email for verification.');
+    } catch (error: any) {
+      const message = error.response?.data?.message || 'Registration failed';
+      toast.error(message);
+      throw error;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await apiClient.logout();
+      setUser(null);
+      toast.success('Logged out successfully');
+    } catch (error) {
+      console.error('Logout error:', error);
+      // Still clear user state even if API call fails
+      setUser(null);
+    }
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      if (apiClient.isAuthenticated()) {
+        const userData = await apiClient.getCurrentUser();
+        setUser(userData);
+      }
+    } catch (error) {
+      console.error('Failed to refresh user:', error);
+      // If refresh fails, user might need to log in again
+      setUser(null);
+    }
+  }, []);
+
+  const value: AuthContextType = useMemo(() => ({
+    user,
+    isLoading,
+    isAuthenticated,
+    login,
+    register,
+    logout,
+    refreshUser,
+  }), [user, isLoading, isAuthenticated, login, register, logout, refreshUser]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}
+
+export default AuthContext;
