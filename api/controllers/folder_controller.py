@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import and_
 from database.models import ContentFolder, Content
 from api.utils.logger import logger
+from datetime import datetime
 import re
 
 
@@ -15,7 +16,8 @@ class FolderController:
                 and_(
                     ContentFolder.user_id == user_id,
                     ContentFolder.youtube_url == youtube_url,
-                    ContentFolder.content_type == content_type
+                    ContentFolder.content_type == content_type,
+                    ContentFolder.is_deleted == False
                 )
             ).first()
             
@@ -50,7 +52,8 @@ class FolderController:
         """Get all folders for a user with pagination"""
         try:
             folders = db.query(ContentFolder).filter(
-                ContentFolder.user_id == user_id
+                ContentFolder.user_id == user_id,
+                ContentFolder.is_deleted == False
             ).order_by(ContentFolder.last_generated_at.desc()).offset(skip).limit(limit).all()
             
             return folders
@@ -66,7 +69,8 @@ class FolderController:
             folder = db.query(ContentFolder).filter(
                 and_(
                     ContentFolder.id == folder_id,
-                    ContentFolder.user_id == user_id
+                    ContentFolder.user_id == user_id,
+                    ContentFolder.is_deleted == False
                 )
             ).first()
             
@@ -75,7 +79,8 @@ class FolderController:
             
             # Get contents in folder
             contents = db.query(Content).filter(
-                Content.folder_id == folder_id
+                Content.folder_id == folder_id,
+                Content.is_deleted == False
             ).order_by(Content.version_number.desc()).offset(skip).limit(limit).all()
             
             return {
@@ -94,11 +99,15 @@ class FolderController:
             from sqlalchemy import func
             
             # Count total versions in folder
-            total_versions = db.query(Content).filter(Content.folder_id == folder_id).count()
+            total_versions = db.query(Content).filter(
+                Content.folder_id == folder_id,
+                Content.is_deleted == False
+            ).count()
             
             # Get last generated timestamp
             last_content = db.query(Content).filter(
-                Content.folder_id == folder_id
+                Content.folder_id == folder_id,
+                Content.is_deleted == False
             ).order_by(Content.created_at.desc()).first()
             
             last_generated_at = last_content.created_at if last_content else None
@@ -120,7 +129,10 @@ class FolderController:
         try:
             max_version = db.query(
                 db.func.max(Content.version_number)
-            ).filter(Content.folder_id == folder_id).scalar()
+            ).filter(
+                Content.folder_id == folder_id,
+                Content.is_deleted == False
+            ).scalar()
             
             return (max_version or 0) + 1
             
@@ -145,6 +157,45 @@ class FolderController:
         content_type_formatted = content_type.replace('_', ' ').title()
         
         return f"{clean_title} - {content_type_formatted}"
+    
+    def delete_folder(self, db: Session, user_id: int, folder_id: int):
+        """Delete a folder (soft delete)"""
+        try:
+            # Verify folder belongs to user
+            folder = db.query(ContentFolder).filter(
+                and_(
+                    ContentFolder.id == folder_id,
+                    ContentFolder.user_id == user_id,
+                    ContentFolder.is_deleted == False
+                )
+            ).first()
+            
+            if not folder:
+                raise ValueError("Folder not found or access denied")
+            
+            # Soft delete the folder
+            folder.is_deleted = True
+            folder.deleted_at = datetime.now()
+            folder.deleted_by = user_id
+            
+            # Also soft delete all contents in the folder
+            db.query(Content).filter(
+                Content.folder_id == folder_id,
+                Content.is_deleted == False
+            ).update({
+                "is_deleted": True,
+                "deleted_at": datetime.now(),
+                "deleted_by": user_id
+            })
+            
+            db.commit()
+            
+            return {"message": "Folder deleted successfully"}
+            
+        except Exception as e:
+            db.rollback()
+            logger.error(f"Error deleting folder: {e}")
+            raise e
 
 
 folder_controller = FolderController()

@@ -128,4 +128,4 @@ export function useAuth() {
   return context;
 }
 
-export default AuthContext;
+// Remove default export for Fast Refresh compatibility

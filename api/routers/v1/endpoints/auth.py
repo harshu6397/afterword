@@ -5,7 +5,7 @@ from api.controllers.auth_controller import auth_controller
 from api.schemas.auth_schemas import (
     UserCreate, UserLogin, UserUpdate, UserResponse, Token, 
     PasswordReset, PasswordResetConfirm, EmailVerification, 
-    TokenRefresh, UserProfile
+    TokenRefresh, UserProfile, PasswordChange
 )
 from core.dependencies import get_current_user, get_current_verified_user
 from api.handlers.response_handler import success, error
@@ -165,3 +165,50 @@ def get_current_user_info(current_user = Depends(get_current_user)):
     Requires authentication token
     """
     return current_user
+
+@router.post("/change-password",
+            tags=[app_constants.TAGS.get("auth", "Authentication")],
+            summary="Change user password")
+def change_password(
+    password_data: PasswordChange,
+    current_user = Depends(get_current_verified_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Change user password
+    
+    - **current_password**: Current password
+    - **new_password**: New password (min 8 chars, must include uppercase, lowercase, digit)
+    
+    Requires authentication token and verified email
+    """
+    result = auth_controller.change_password(
+        db, current_user.id, password_data.current_password, password_data.new_password
+    )
+    return success(
+        message="Password changed successfully",
+        data=result,
+        status_code=status.HTTP_200_OK
+    )
+
+@router.delete("/account",
+            tags=[app_constants.TAGS.get("auth", "Authentication")],
+            summary="Delete user account")
+def delete_account(
+    current_user = Depends(get_current_verified_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Delete user account (soft delete)
+    
+    This will permanently delete your account and all associated data.
+    This action cannot be undone.
+    
+    Requires authentication token and verified email
+    """
+    result = auth_controller.delete_account(db, current_user.id)
+    return success(
+        message="Account deleted successfully",
+        data=result,
+        status_code=status.HTTP_200_OK
+    )

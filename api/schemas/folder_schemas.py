@@ -24,6 +24,7 @@ class FolderDetail(BaseModel):
         from_attributes = True
 
 class GenerateVersionRequest(BaseModel):
+    url: Optional[str] = None  # If provided, use this URL; if not, use folder's URL
     title: Optional[str] = None
     custom_prompt: Optional[str] = None
     content_type: Optional[str] = None

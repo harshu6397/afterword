@@ -12,9 +12,13 @@ import {
   TrashIcon,
   BookmarkIcon,
   SparklesIcon,
+  ShareIcon,
 } from '@heroicons/react/24/outline';
 import { AppLayout } from '../components/layout/AppLayout';
 import { EnhancedVersionChangeModal } from '../components/modals/EnhancedVersionChangeModal';
+import { ConfirmationModal } from '../components/modals/ConfirmationModal';
+import { ShareModal } from '../components/modals/ShareModal';
+import { useConfirmation } from '../hooks/useConfirmation';
 import { apiClient } from '../lib/api';
 import {
   formatRelativeTime,
@@ -35,6 +39,8 @@ export default function ContentDetailPage() {
   const [isEditing, setIsEditing] = useState(false);
   const [editedContent, setEditedContent] = useState('');
   const [isAIUpdateModalOpen, setIsAIUpdateModalOpen] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const { confirmation, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
 
   const { data: content, isLoading, error } = useQuery({
     queryKey: ['content', id],
@@ -150,9 +156,14 @@ export default function ContentDetailPage() {
   const handleDelete = () => {
     if (!content) return;
     
-    if (window.confirm('Are you sure you want to delete this content? This action cannot be undone.')) {
-      deleteContentMutation.mutate(content.id);
-    }
+    showConfirmation({
+      title: 'Delete Content',
+      message: 'Are you sure you want to delete this content? This action cannot be undone and will permanently remove all versions of this content.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      variant: 'danger',
+      onConfirm: () => deleteContentMutation.mutate(content.id),
+    });
   };
 
   const handleExport = (format: string) => {
@@ -348,6 +359,15 @@ export default function ContentDetailPage() {
                 </button>
                 
                 <button
+                  onClick={() => setIsShareModalOpen(true)}
+                  className="btn-secondary flex items-center"
+                  disabled={content.status === 'processing'}
+                >
+                  <ShareIcon className="h-4 w-4 mr-1" />
+                  Share
+                </button>
+                
+                <button
                   onClick={handleDelete}
                   className="btn-danger flex items-center"
                 >
@@ -500,6 +520,29 @@ export default function ContentDetailPage() {
           folderName={content?.title || 'Content'}
           currentContentType={content?.content_type.toLowerCase()}
         />
+
+        {/* Confirmation Modal */}
+        <ConfirmationModal
+          isOpen={confirmation.isOpen}
+          onClose={hideConfirmation}
+          onConfirm={handleConfirm}
+          title={confirmation.title}
+          message={confirmation.message}
+          confirmText={confirmation.confirmText}
+          cancelText={confirmation.cancelText}
+          variant={confirmation.variant}
+          isLoading={deleteContentMutation.isPending}
+        />
+
+        {/* Share Modal */}
+        {content && (
+          <ShareModal
+            isOpen={isShareModalOpen}
+            onClose={() => setIsShareModalOpen(false)}
+            contentId={content.id}
+            contentTitle={content.title}
+          />
+        )}
       </div>
     </AppLayout>
   );

@@ -28,8 +28,11 @@ def get_current_user(
                 detail="Invalid token payload"
             )
         
-        # Get user from database
-        user = db.query(User).filter(User.id == int(user_id)).first()
+        # Get user from database (exclude soft-deleted users)
+        user = db.query(User).filter(
+            User.id == int(user_id),
+            User.is_deleted == False
+        ).first()
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

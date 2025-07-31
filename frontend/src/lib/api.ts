@@ -7,6 +7,7 @@ import type {
   RegisterRequest,
   UserUpdate,
   PasswordResetConfirm,
+  PasswordChangeRequest,
   User,
   Content,
   ContentGenerationRequest,
@@ -22,6 +23,13 @@ import type {
   FolderDetail,
   GenerateVersionRequest,
 } from '../types/api';
+import type {
+  SubscriptionPlan,
+  SubscriptionStatus,
+  UsageLimits,
+  CheckoutSession,
+  BillingHistoryItem,
+} from '../types/subscription';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/backend/api';
 
@@ -74,6 +82,12 @@ class ApiClient {
         // Handle rate limiting
         if (error.response?.status === 429) {
           toast.error('Rate limit exceeded. Please try again later.');
+        }
+
+        // Handle payment required (subscription limits)
+        if (error.response?.status === 402) {
+          // The error detail is now a simple string message
+          // Don't show toast here, let the component handle it
         }
 
         return Promise.reject(error);
@@ -158,6 +172,110 @@ class ApiClient {
 
   async updateProfile(data: UserUpdate): Promise<User> {
     const response = await this.client.put<ApiResponse<User>>('/v1/profile', data);
+    return response.data.data!;
+  }
+
+  async changePassword(data: PasswordChangeRequest): Promise<void> {
+    await this.client.post<ApiResponse>('/v1/change-password', data);
+  }
+
+  async deleteAccount(): Promise<void> {
+    await this.client.delete<ApiResponse>('/v1/account');
+  }
+
+  // Subscription Methods
+  async getSubscriptionPlans(): Promise<SubscriptionPlan[]> {
+    const response = await this.client.get<ApiResponse<SubscriptionPlan[]>>('/v1/subscription/plans');
+    return response.data.data!;
+  }
+
+  async getSubscriptionStatus(): Promise<SubscriptionStatus> {
+    const response = await this.client.get<ApiResponse<SubscriptionStatus>>('/v1/subscription/status');
+    return response.data.data!;
+  }
+
+  async getUsageLimits(): Promise<UsageLimits> {
+    const response = await this.client.get<ApiResponse<UsageLimits>>('/v1/subscription/usage');
+    return response.data.data!;
+  }
+
+  async checkUsageLimit(action: string): Promise<{ can_perform: boolean; message: string; action: string }> {
+    const response = await this.client.get<ApiResponse<{ can_perform: boolean; message: string; action: string }>>(`/v1/subscription/usage/check/${action}`);
+    return response.data.data!;
+  }
+
+  async createCheckoutSession(planId: string, billingCycle: 'monthly' | 'yearly'): Promise<CheckoutSession> {
+    const response = await this.client.post<ApiResponse<CheckoutSession>>('/v1/subscription/checkout', {
+      plan_id: planId,
+      billing_cycle: billingCycle,
+    });
+    return response.data.data!;
+  }
+
+  // Stripe Integration Methods
+  async createStripeCheckoutSession(data: {
+    subscription_tier: string;
+    success_url: string;
+    cancel_url: string;
+  }): Promise<{ checkout_url: string; session_id: string }> {
+    const response = await this.client.post<ApiResponse<{ checkout_url: string; session_id: string }>>(
+      '/v1/create-checkout-session',
+      data
+    );
+    return response.data.data!;
+  }
+
+  async createBillingPortalSession(data: {
+    return_url: string;
+  }): Promise<{ portal_url: string }> {
+    const response = await this.client.post<ApiResponse<{ portal_url: string }>>(
+      '/v1/create-billing-portal-session',
+      data
+    );
+    return response.data.data!;
+  }
+
+  async getStripeSubscriptionStatus(): Promise<{
+    has_subscription: boolean;
+    tier: string;
+    subscriptions: any[];
+  }> {
+    const response = await this.client.get<ApiResponse<{
+      has_subscription: boolean;
+      tier: string;
+      subscriptions: any[];
+    }>>('/v1/subscription-status');
+    return response.data.data!;
+  }
+
+  async getPaymentMethods(): Promise<{ payment_methods: any[] }> {
+    const response = await this.client.get<ApiResponse<{ payment_methods: any[] }>>('/v1/payment-methods');
+    return response.data.data!;
+  }
+
+  async getInvoices(limit: number = 10): Promise<{ invoices: any[] }> {
+    const response = await this.client.get<ApiResponse<{ invoices: any[] }>>('/v1/invoices', {
+      params: { limit }
+    });
+    return response.data.data!;
+  }
+
+  async cancelStripeSubscription(subscriptionId: string, atPeriodEnd: boolean = true): Promise<any> {
+    const response = await this.client.post<ApiResponse<any>>('/v1/cancel-subscription', {
+      subscription_id: subscriptionId,
+      at_period_end: atPeriodEnd
+    });
+    return response.data.data!;
+  }
+
+  async cancelSubscription(): Promise<void> {
+    await this.client.post<ApiResponse>('/v1/subscription/manage', {
+      action: 'cancel'
+    });
+  }
+
+  async getBillingHistory(): Promise<BillingHistoryItem[]> {
+    const response = await this.client.get<ApiResponse<BillingHistoryItem[]>>('/v1/subscription/billing/history');
     return response.data.data!;
   }
 
@@ -286,6 +404,49 @@ class ApiClient {
       params: { days },
     });
     return response.data.data!;
+  }
+
+  // Share Link Methods
+  async createShareLink(data: {
+    content_id: number;
+    link_type: string;
+    password?: string;
+    expires_in_hours?: number;
+    max_views?: number;
+    allow_download?: boolean;
+  }): Promise<any> {
+    const response = await this.client.post<any>('/v1/create-share-link', data);
+    return response.data;
+  }
+
+  async getMyShareLinks(params?: { skip?: number; limit?: number }): Promise<any[]> {
+    const response = await this.client.get<any[]>('/v1/my-share-links', { params });
+    return response.data;
+  }
+
+  async updateShareLink(shareId: number, data: {
+    is_active?: boolean;
+    expires_in_hours?: number;
+    max_views?: number;
+    allow_download?: boolean;
+  }): Promise<any> {
+    const response = await this.client.put<any>(`/v1/share-links/${shareId}`, data);
+    return response.data;
+  }
+
+  async deleteShareLink(shareId: number): Promise<any> {
+    const response = await this.client.delete<any>(`/v1/share-links/${shareId}`);
+    return response.data;
+  }
+
+  async getSharedContent(shareToken: string): Promise<any> {
+    const response = await this.client.get<any>(`/v1/shared/${shareToken}`);
+    return response.data;
+  }
+
+  async accessProtectedContent(shareToken: string, password: string): Promise<any> {
+    const response = await this.client.post<any>(`/v1/shared/${shareToken}/access`, { password });
+    return response.data;
   }
 
   // Utility methods

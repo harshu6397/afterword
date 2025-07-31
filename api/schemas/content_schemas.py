@@ -18,6 +18,9 @@ class EditContentRequest(BaseModel):
     content_id: int = Field(..., title="Content ID", description="ID of the content to edit")
     changes: str = Field(..., title="Changes", description="Changes to make to the content")
 
+class ContentUpdateRequest(BaseModel):
+    generated_content: str = Field(..., title="Generated Content", description="Updated content text")
+
 class ContentResponse(BaseModel):
     id: int
     title: str

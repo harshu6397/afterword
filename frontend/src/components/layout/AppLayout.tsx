@@ -4,15 +4,18 @@ import {
   HomeIcon,
   PlusIcon,
   FolderIcon,
-  DocumentTextIcon,
   UserIcon,
   Cog6ToothIcon,
+  ShareIcon,
   Bars3Icon,
   XMarkIcon,
   ArrowRightOnRectangleIcon,
+  CreditCardIcon,
+  ChevronRightIcon,
 } from '@heroicons/react/24/outline';
 import { useAuth } from '../../contexts/AuthContext';
 import { getSubscriptionTierColor } from '../../utils/helpers';
+import { SubscriptionModal } from '../modals/SubscriptionModal';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -22,13 +25,14 @@ const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
   { name: 'Generate Content', href: '/generate', icon: PlusIcon },
   { name: 'My Folders', href: '/folders', icon: FolderIcon },
-  { name: 'My Content', href: '/dashboard', icon: DocumentTextIcon },
+  { name: 'Shared Links', href: '/shared-links', icon: ShareIcon },
   { name: 'Profile', href: '/profile', icon: UserIcon },
   { name: 'Settings', href: '/settings', icon: Cog6ToothIcon },
 ];
 
 export function AppLayout({ children }: AppLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -86,6 +90,85 @@ export function AppLayout({ children }: AppLayoutProps) {
                     </ul>
                   </li>
                 </ul>
+                
+                {/* Mobile User Section */}
+                <div className="mt-auto">
+                  {/* Mobile Subscription Banner */}
+                  {user?.subscription_tier === 'free' && (
+                    <div className="mb-4">
+                      <button 
+                        onClick={() => {
+                          setSubscriptionModalOpen(true);
+                          setSidebarOpen(false);
+                        }}
+                        className="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white p-3 rounded-lg text-sm hover:from-blue-600 hover:to-purple-700 transition-all duration-200"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-2">
+                            <CreditCardIcon className="h-4 w-4" />
+                            <span className="font-medium">Upgrade to Pro</span>
+                          </div>
+                          <ChevronRightIcon className="h-4 w-4" />
+                        </div>
+                        <div className="text-xs text-blue-100 mt-1">
+                          Unlock unlimited content generation
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                  
+                  {/* Mobile User Profile */}
+                  <div className="border-t border-gray-200 pt-4">
+                    <Link 
+                      to="/profile"
+                      onClick={() => setSidebarOpen(false)}
+                      className="flex items-center gap-x-4 p-2 text-sm font-semibold leading-6 text-gray-900 hover:bg-gray-50 transition-colors rounded-md"
+                    >
+                      {user?.avatar_url ? (
+                        <img
+                          src={user.avatar_url}
+                          alt={user.full_name || user.username}
+                          className="h-8 w-8 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="h-8 w-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                          <span className="text-white text-sm font-bold">
+                            {(user?.full_name || user?.username || 'U').charAt(0).toUpperCase()}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-medium text-gray-900 truncate">
+                          {user?.full_name || user?.username}
+                        </div>
+                        <div className="flex items-center space-x-2 mt-1">
+                          <span
+                            className={`px-2 py-0.5 text-xs rounded-full font-medium ${getSubscriptionTierColor(
+                              user?.subscription_tier || 'free'
+                            )}`}
+                          >
+                            {(user?.subscription_tier || 'free').charAt(0).toUpperCase() + (user?.subscription_tier || 'free').slice(1)}
+                          </span>
+                          {user?.is_verified ? (
+                            <span className="text-green-500 text-xs">✓</span>
+                          ) : (
+                            <span className="text-yellow-500 text-xs">⚠</span>
+                          )}
+                        </div>
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleLogout();
+                        }}
+                        className="text-gray-400 hover:text-gray-600 p-1"
+                        title="Logout"
+                      >
+                        <ArrowRightOnRectangleIcon className="h-4 w-4" />
+                      </button>
+                    </Link>
+                  </div>
+                </div>
               </nav>
             </div>
           </div>
@@ -125,29 +208,76 @@ export function AppLayout({ children }: AppLayoutProps) {
                 </ul>
               </li>
               <li className="-mx-6 mt-auto">
-                <div className="flex items-center gap-x-4 px-6 py-3 text-sm font-semibold leading-6 text-gray-900">
-                  <div className="h-8 w-8 bg-gray-50 rounded-full flex items-center justify-center">
-                    <UserIcon className="h-5 w-5 text-gray-600" />
+                {/* Subscription Banner */}
+                {user?.subscription_tier === 'free' && (
+                  <div className="mx-4 mb-4">
+                    <button 
+                      onClick={() => setSubscriptionModalOpen(true)}
+                      className="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white p-3 rounded-lg text-sm hover:from-blue-600 hover:to-purple-700 transition-all duration-200"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2">
+                          <CreditCardIcon className="h-4 w-4" />
+                          <span className="font-medium">Upgrade to Pro</span>
+                        </div>
+                        <ChevronRightIcon className="h-4 w-4" />
+                      </div>
+                      <div className="text-xs text-blue-100 mt-1">
+                        Unlock unlimited content generation
+                      </div>
+                    </button>
                   </div>
-                  <span className="sr-only">Your profile</span>
-                  <div className="flex-1">
-                    <div className="text-sm font-medium">{user?.full_name || user?.username}</div>
-                    <div className="flex items-center space-x-2">
-                      <span
-                        className={`px-2 py-1 text-xs rounded-full ${getSubscriptionTierColor(
-                          user?.subscription_tier || 'free'
-                        )}`}
-                      >
-                        {(user?.subscription_tier || 'free').toUpperCase()}
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    onClick={handleLogout}
-                    className="text-gray-400 hover:text-gray-600"
+                )}
+                
+                {/* User Profile Section */}
+                <div className="border-t border-gray-200 pt-4">
+                  <Link 
+                    to="/profile"
+                    className="flex items-center gap-x-4 px-6 py-3 text-sm font-semibold leading-6 text-gray-900 hover:bg-gray-50 transition-colors"
                   >
-                    <ArrowRightOnRectangleIcon className="h-5 w-5" />
-                  </button>
+                    {user?.avatar_url ? (
+                      <img
+                        src={user.avatar_url}
+                        alt={user.full_name || user.username}
+                        className="h-8 w-8 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="h-8 w-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                        <span className="text-white text-sm font-bold">
+                          {(user?.full_name || user?.username || 'U').charAt(0).toUpperCase()}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium text-gray-900 truncate">
+                        {user?.full_name || user?.username}
+                      </div>
+                      <div className="flex items-center space-x-2 mt-1">
+                        <span
+                          className={`px-2 py-0.5 text-xs rounded-full font-medium ${getSubscriptionTierColor(
+                            user?.subscription_tier || 'free'
+                          )}`}
+                        >
+                          {(user?.subscription_tier || 'free').charAt(0).toUpperCase() + (user?.subscription_tier || 'free').slice(1)}
+                        </span>
+                        {user?.is_verified ? (
+                          <span className="text-green-500 text-xs">✓</span>
+                        ) : (
+                          <span className="text-yellow-500 text-xs">⚠</span>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handleLogout();
+                      }}
+                      className="text-gray-400 hover:text-gray-600 p-1"
+                      title="Logout"
+                    >
+                      <ArrowRightOnRectangleIcon className="h-4 w-4" />
+                    </button>
+                  </Link>
                 </div>
               </li>
             </ul>
@@ -199,6 +329,12 @@ export function AppLayout({ children }: AppLayoutProps) {
           <div className="px-4 sm:px-6 lg:px-8">{children}</div>
         </main>
       </div>
+
+      {/* Subscription Modal */}
+      <SubscriptionModal 
+        isOpen={subscriptionModalOpen} 
+        onClose={() => setSubscriptionModalOpen(false)} 
+      />
     </div>
   );
 }

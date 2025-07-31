@@ -12,9 +12,10 @@ class UserService:
     
     def create_user(self, db: Session, user_data: UserCreate) -> User:
         """Create a new user"""
-        # Check if user already exists
+        # Check if user already exists (excluding soft-deleted users)
         existing_user = db.query(User).filter(
-            (User.email == user_data.email) | (User.username == user_data.username)
+            (User.email == user_data.email) | (User.username == user_data.username),
+            User.is_deleted == False
         ).first()
         
         if existing_user:
@@ -48,7 +49,10 @@ class UserService:
     
     def authenticate_user(self, db: Session, email: str, password: str) -> Optional[User]:
         """Authenticate user with email and password"""
-        user = db.query(User).filter(User.email == email).first()
+        user = db.query(User).filter(
+            User.email == email,
+            User.is_deleted == False
+        ).first()
         
         if not user or not verify_password(password, user.hashed_password):
             return None
@@ -64,15 +68,24 @@ class UserService:
     
     def get_user_by_id(self, db: Session, user_id: int) -> Optional[User]:
         """Get user by ID"""
-        return db.query(User).filter(User.id == user_id).first()
+        return db.query(User).filter(
+            User.id == user_id,
+            User.is_deleted == False
+        ).first()
     
     def get_user_by_email(self, db: Session, email: str) -> Optional[User]:
         """Get user by email"""
-        return db.query(User).filter(User.email == email).first()
+        return db.query(User).filter(
+            User.email == email,
+            User.is_deleted == False
+        ).first()
     
     def get_user_by_username(self, db: Session, username: str) -> Optional[User]:
         """Get user by username"""
-        return db.query(User).filter(User.username == username).first()
+        return db.query(User).filter(
+            User.username == username,
+            User.is_deleted == False
+        ).first()
     
     def update_user(self, db: Session, user_id: int, user_data: UserUpdate) -> User:
         """Update user information"""
@@ -88,13 +101,51 @@ class UserService:
         db.refresh(user)
         return user
     
-    def delete_user(self, db: Session, user_id: int) -> bool:
-        """Delete user"""
+    def delete_user(self, db: Session, user_id: int, deleted_by_user_id: Optional[int] = None) -> bool:
+        """Delete user (soft delete)"""
         user = self.get_user_by_id(db, user_id)
         if not user:
             return False
         
-        db.delete(user)
+        # Soft delete the user
+        user.is_deleted = True
+        user.deleted_at = datetime.utcnow()
+        user.deleted_by = deleted_by_user_id or user_id  # Self-deletion if no admin specified
+        user.is_active = False  # Also mark as inactive
+        
+        # Soft delete all user's content, folders, and share links
+        from database.models import Content, ContentFolder, ShareLink
+        
+        # Soft delete user's content
+        db.query(Content).filter(
+            Content.user_id == user_id,
+            Content.is_deleted == False
+        ).update({
+            "is_deleted": True,
+            "deleted_at": datetime.utcnow(),
+            "deleted_by": user_id
+        })
+        
+        # Soft delete user's folders
+        db.query(ContentFolder).filter(
+            ContentFolder.user_id == user_id,
+            ContentFolder.is_deleted == False
+        ).update({
+            "is_deleted": True,
+            "deleted_at": datetime.utcnow(),
+            "deleted_by": user_id
+        })
+        
+        # Soft delete user's share links
+        db.query(ShareLink).filter(
+            ShareLink.user_id == user_id,
+            ShareLink.is_deleted == False
+        ).update({
+            "is_deleted": True,
+            "deleted_at": datetime.utcnow(),
+            "deleted_by": user_id
+        })
+        
         db.commit()
         return True
     
@@ -190,7 +241,9 @@ class UserService:
     
     def get_users_list(self, db: Session, skip: int = 0, limit: int = 100) -> List[User]:
         """Get list of users with pagination"""
-        return db.query(User).offset(skip).limit(limit).all()
+        return db.query(User).filter(
+            User.is_deleted == False
+        ).offset(skip).limit(limit).all()
     
     def get_user_stats(self, db: Session, user_id: int) -> dict:
         """Get user statistics"""
@@ -198,9 +251,12 @@ class UserService:
         if not user:
             return {}
         
-        # Count contents
+        # Count contents (only non-deleted)
         from database.models import Content
-        contents_count = db.query(func.count(Content.id)).filter(Content.user_id == user_id).scalar()
+        contents_count = db.query(func.count(Content.id)).filter(
+            Content.user_id == user_id,
+            Content.is_deleted == False
+        ).scalar()
         
         # Get usage logs count
         from database.models import UsageLog
@@ -213,5 +269,22 @@ class UserService:
             "is_verified": user.is_verified,
             "member_since": user.created_at
         }
+    
+    def change_password(self, db: Session, user_id: int, current_password: str, new_password: str) -> bool:
+        """Change user password"""
+        user = self.get_user_by_id(db, user_id)
+        if not user:
+            return False
+        
+        # Verify current password
+        if not verify_password(current_password, user.hashed_password):
+            raise ValueError("Current password is incorrect")
+        
+        # Update password
+        user.hashed_password = get_password_hash(new_password)
+        user.updated_at = datetime.utcnow()
+        
+        db.commit()
+        return True
 
 user_service = UserService()

@@ -63,6 +63,11 @@ export interface PasswordResetConfirm {
   new_password: string;
 }
 
+export interface PasswordChangeRequest {
+  current_password: string;
+  new_password: string;
+}
+
 export interface EmailVerificationRequest {
   token: string;
 }
@@ -149,6 +154,7 @@ export interface FolderDetail {
 }
 
 export interface GenerateVersionRequest {
+  url?: string;
   title?: string;
   custom_prompt?: string;
   content_type?: string;

@@ -23,6 +23,7 @@ interface EnhancedVersionChangeModalProps {
 }
 
 interface ContentGenerationOptions {
+  url?: string;
   changes: string;
   title?: string;
   contentType?: string;
@@ -137,6 +138,7 @@ export function EnhancedVersionChangeModal({
   folderName,
   currentContentType = 'blog',
 }: EnhancedVersionChangeModalProps) {
+  const [youtubeUrl, setYoutubeUrl] = useState('');
   const [changes, setChanges] = useState('');
   const [customTitle, setCustomTitle] = useState('');
   const [selectedContentType, setSelectedContentType] = useState(currentContentType);
@@ -152,6 +154,7 @@ export function EnhancedVersionChangeModal({
     if (!changes.trim()) return;
     
     const options: ContentGenerationOptions = {
+      url: youtubeUrl.trim() || undefined,
       changes: changes.trim(),
       title: customTitle.trim(),
       contentType: selectedContentType,
@@ -341,6 +344,25 @@ export function EnhancedVersionChangeModal({
                             </div>
                           ))}
                         </div>
+                      </div>
+
+                      {/* YouTube URL */}
+                      <div>
+                        <label htmlFor="youtubeUrl" className="block text-sm font-medium text-gray-700 mb-2">
+                          YouTube URL (optional)
+                        </label>
+                        <p className="text-xs text-gray-500 mb-2">
+                          Leave empty to create version of existing content, or enter different URL to add new content to this folder
+                        </p>
+                        <input
+                          id="youtubeUrl"
+                          type="url"
+                          value={youtubeUrl}
+                          onChange={(e) => setYoutubeUrl(e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          placeholder="https://www.youtube.com/watch?v=..."
+                          disabled={isLoading}
+                        />
                       </div>
 
                       {/* Custom Title */}

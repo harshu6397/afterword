@@ -10,11 +10,13 @@ import {
   PlusIcon,
 } from '@heroicons/react/24/outline';
 import { AppLayout } from '../components/layout/AppLayout';
+import { SubscriptionModal } from '../components/modals/SubscriptionModal';
 import { apiClient } from '../lib/api';
 import { formatRelativeTime, getContentTypeColor, getContentTypeLabel } from '../utils/helpers';
 
 export default function FoldersPage() {
   const [searchTerm, setSearchTerm] = useState('');
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const navigate = useNavigate();
 
   const { data: folders = [], isLoading, error } = useQuery({
@@ -79,8 +81,17 @@ export default function FoldersPage() {
                 Organize your content by folders. Each folder contains versions of content generated from a specific YouTube video.
               </p>
             </div>
-            <div className="text-sm text-gray-500">
-              {folders.length} folder{folders.length !== 1 ? 's' : ''}
+            <div className="flex items-center space-x-4">
+              <div className="text-sm text-gray-500">
+                {folders.length} folder{folders.length !== 1 ? 's' : ''}
+              </div>
+              <button
+                onClick={() => navigate('/generate')}
+                className="btn-primary flex items-center px-4 py-2"
+              >
+                <PlusIcon className="h-4 w-4 mr-2" />
+                Create Folder
+              </button>
             </div>
           </div>
 
@@ -231,6 +242,12 @@ export default function FoldersPage() {
           </div>
         </div>
       </div>
+      
+      {/* Subscription Modal */}
+      <SubscriptionModal 
+        isOpen={showSubscriptionModal} 
+        onClose={() => setShowSubscriptionModal(false)} 
+      />
     </AppLayout>
   );
 }

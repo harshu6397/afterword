@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
@@ -6,6 +6,8 @@ from core.dependencies import get_db, get_current_verified_user
 from api.controllers.folder_controller import folder_controller
 from api.controllers.content_controller import content_controller
 from database.models import User
+from api.services.subscription_limit_service import subscription_limit_service
+from api.services.rate_limit_service import rate_limit_service
 from api.schemas.folder_schemas import FolderListItem, FolderDetail, GenerateVersionRequest
 from constants import app_constants
 
@@ -87,6 +89,7 @@ def get_folder_contents(
              tags=[app_constants.TAGS["content"]], 
              summary="Generate New Version in Folder")
 def generate_new_version_in_folder(
+    http_request: Request,
     folder_id: int,
     request: GenerateVersionRequest,
     current_user: User = Depends(get_current_verified_user),
@@ -100,7 +103,20 @@ def generate_new_version_in_folder(
     
     Requires authentication and email verification
     """
+    # Check subscription-based usage limits
+    subscription_limit_service.enforce_usage_limit(db, current_user, "generate_content")
+    
+    # Check tier-specific rate limit
+    if not rate_limit_service.check_rate_limit(current_user, "content_generation", http_request):
+        user_limits = rate_limit_service.get_user_tier_limits(current_user)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Content generation rate limit exceeded. Your plan allows {user_limits['content_generation']} per hour. Please try again later."
+        )
+    
     try:
+        # Increment usage counter
+        rate_limit_service.increment_usage(current_user, "content_generation", http_request)
         # Get folder to extract YouTube URL and content type
         folder_data = folder_controller.get_folder_contents(
             db=db,
@@ -112,21 +128,42 @@ def generate_new_version_in_folder(
         
         folder = folder_data["folder"]
         
-        # Generate new version using existing folder
-        result = content_controller.generate_content(
-            db=db,
-            user_id=current_user.id,
-            url=folder.youtube_url,
-            content_type=request.content_type or folder.content_type,  # Allow content type override
-            title=request.title,
-            folder_id=folder_id,
-            custom_prompt=request.custom_prompt,
-            language=request.language,
-            tone=request.tone,
-            length=request.length,
-            audience=request.audience,
-            format_type=request.format
-        )
+        # Determine which URL to use and whether to create version or new content
+        target_url = request.url if request.url else folder.youtube_url
+        is_same_url = target_url == folder.youtube_url
+        
+        if is_same_url:
+            # Same URL: Create version in existing folder
+            result = content_controller.generate_content(
+                db=db,
+                user_id=current_user.id,
+                url=target_url,
+                content_type=request.content_type or folder.content_type,
+                title=request.title,
+                folder_id=folder_id,  # Use existing folder for versioning
+                custom_prompt=request.custom_prompt,
+                language=request.language,
+                tone=request.tone,
+                length=request.length,
+                audience=request.audience,
+                format_type=request.format
+            )
+        else:
+            # Different URL: Create new content in this folder (not as version)
+            result = content_controller.generate_content_in_specific_folder(
+                db=db,
+                user_id=current_user.id,
+                url=target_url,
+                content_type=request.content_type or folder.content_type,
+                title=request.title,
+                folder_id=folder_id,  # Force into this specific folder
+                custom_prompt=request.custom_prompt,
+                language=request.language,
+                tone=request.tone,
+                length=request.length,
+                audience=request.audience,
+                format_type=request.format
+            )
         
         return result
         

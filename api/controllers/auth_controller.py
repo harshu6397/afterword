@@ -230,5 +230,44 @@ class AuthController:
         }
         
         return profile_data
+    
+    def delete_account(self, db: Session, user_id: int):
+        """Delete user account (soft delete)"""
+        try:
+            success = user_service.delete_user(db, user_id)
+            if not success:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="User not found"
+                )
+            return {"message": "Account deleted successfully"}
+        except Exception as e:
+            logger.error(f"Account deletion error: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Account deletion failed"
+            )
+    
+    def change_password(self, db: Session, user_id: int, current_password: str, new_password: str):
+        """Change user password"""
+        try:
+            success = user_service.change_password(db, user_id, current_password, new_password)
+            if not success:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="User not found"
+                )
+            return {"message": "Password changed successfully"}
+        except ValueError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(e)
+            )
+        except Exception as e:
+            logger.error(f"Password change error: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Password change failed"
+            )
 
 auth_controller = AuthController()

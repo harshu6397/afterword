@@ -100,14 +100,18 @@ def rate_limit_by_tier(action: str):
             if 'current_user' in kwargs:
                 user = kwargs['current_user']
             
-            if request:
-                # Get user-specific rate limit
-                limit = get_user_rate_limit(user, action)
+            if request and user:
+                # Check rate limit
+                if not rate_limit_service.check_rate_limit(user, action, request):
+                    from fastapi import HTTPException, status
+                    user_limits = rate_limit_service.get_user_tier_limits(user)
+                    raise HTTPException(
+                        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                        detail=f"Rate limit exceeded for {action}. Your plan allows {user_limits.get(action, 'unknown')} per hour. Please upgrade for higher limits."
+                    )
                 
-                if limit != "unlimited":
-                    # Skip rate limiting for now to avoid slowapi issues
-                    # TODO: Implement proper rate limiting once slowapi integration is fixed
-                    pass
+                # Increment usage counter
+                rate_limit_service.increment_usage(user, action, request)
             
             return func(*args, **kwargs)
         return wrapper
@@ -127,9 +131,32 @@ class RateLimitService:
         if limit == "unlimited":
             return True
         
-        # For now, always return True to bypass rate limiting issues
-        # TODO: Implement proper rate limiting once slowapi integration is fixed
-        return True
+        # Parse limit (e.g., "10/hour" -> 10, 3600)
+        try:
+            count, period = limit.split('/')
+            count = int(count)
+            
+            period_seconds = {
+                'second': 1,
+                'minute': 60,
+                'hour': 3600,
+                'day': 86400
+            }.get(period, 3600)
+            
+            key = f"{get_user_identifier(request)}:{action}"
+            
+            if self.redis_client:
+                current = self.redis_client.get(key) or 0
+                current = int(current)
+                
+                return current < count
+            else:
+                # Fallback: no rate limiting if Redis is unavailable
+                return True
+                
+        except Exception as e:
+            print(f"Error checking rate limit: {e}")
+            return True  # Allow request if rate limit check fails
     
     def get_remaining_requests(self, user: Optional[User], action: str, request: Request) -> Dict:
         """Get remaining requests for user action"""

@@ -32,6 +32,9 @@ redis
 aiofiles
 python-dateutil
 
+# Payment processing
+stripe
+
 # File export functionality
 reportlab
 python-docx

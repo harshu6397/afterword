@@ -48,9 +48,17 @@ class User(Base):
     avatar_url = Column(String(500), nullable=True)
     bio = Column(Text, nullable=True)
     
+    # Stripe integration
+    stripe_customer_id = Column(String(255), nullable=True, unique=True, index=True)
+    
+    # Soft delete
+    is_deleted = Column(Boolean, default=False, nullable=False)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+    deleted_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    
     # Relationships
-    contents = relationship("Content", back_populates="user", cascade="all, delete-orphan")
-    content_folders = relationship("ContentFolder", back_populates="user", cascade="all, delete-orphan")
+    contents = relationship("Content", back_populates="user", cascade="all, delete-orphan", foreign_keys="Content.user_id")
+    content_folders = relationship("ContentFolder", back_populates="user", cascade="all, delete-orphan", foreign_keys="ContentFolder.user_id")
     subscriptions = relationship("UserSubscription", back_populates="user", cascade="all, delete-orphan")
     usage_logs = relationship("UsageLog", back_populates="user", cascade="all, delete-orphan")
 
@@ -101,8 +109,13 @@ class Content(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
+    # Soft delete
+    is_deleted = Column(Boolean, default=False, nullable=False)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+    deleted_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    
     # Relationships
-    user = relationship("User", back_populates="contents")
+    user = relationship("User", back_populates="contents", foreign_keys=[user_id])
     folder = relationship("ContentFolder", back_populates="contents")
     versions = relationship("ContentVersion", back_populates="content", cascade="all, delete-orphan", order_by="ContentVersion.version_number")
 
@@ -177,6 +190,91 @@ class ContentFolder(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
+    # Soft delete
+    is_deleted = Column(Boolean, default=False, nullable=False)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+    deleted_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    
     # Relationships
-    user = relationship("User", back_populates="content_folders")
+    user = relationship("User", back_populates="content_folders", foreign_keys=[user_id])
     contents = relationship("Content", back_populates="folder")
+
+class ShareLinkType(enum.Enum):
+    TEMPORARY = "TEMPORARY"  # Expires after specified time
+    PERMANENT = "PERMANENT"  # Never expires
+    PASSWORD_PROTECTED = "PASSWORD_PROTECTED"  # Requires password
+
+class ShareLink(Base):
+    __tablename__ = "share_links"
+
+    id = Column(Integer, primary_key=True, index=True)
+    content_id = Column(Integer, ForeignKey("contents.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    
+    # Share link details
+    share_token = Column(String(100), unique=True, nullable=False, index=True)
+    link_type = Column(Enum(ShareLinkType), default=ShareLinkType.TEMPORARY)
+    password_hash = Column(String(255), nullable=True)  # For password protected links
+    
+    # Expiration settings
+    expires_at = Column(DateTime(timezone=True), nullable=True)
+    max_views = Column(Integer, nullable=True)  # Optional view limit
+    current_views = Column(Integer, default=0)
+    
+    # Settings
+    is_active = Column(Boolean, default=True)
+    allow_download = Column(Boolean, default=False)
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    last_accessed_at = Column(DateTime(timezone=True), nullable=True)
+    
+    # Soft delete
+    is_deleted = Column(Boolean, default=False, nullable=False)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+    deleted_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    
+    # Relationships
+    content = relationship("Content")
+    user = relationship("User", foreign_keys=[user_id])
+
+class SubscriptionPlan(Base):
+    __tablename__ = "subscription_plans"
+
+    id = Column(String(50), primary_key=True, index=True)  # e.g., "free", "essential"
+    name = Column(String(100), nullable=False)  # e.g., "Free"
+    display_name = Column(String(100), nullable=False)  # e.g., "Free Plan"
+    tier = Column(Enum(SubscriptionTier), nullable=False)
+    price_monthly = Column(Float, default=0)
+    price_yearly = Column(Float, nullable=True)
+    description = Column(Text, nullable=True)
+    
+    # Plan configuration
+    is_active = Column(Boolean, default=True)
+    is_popular = Column(Boolean, default=False)
+    sort_order = Column(Integer, default=0)
+    
+    # Limits (stored as individual columns for easier querying)
+    content_generation_limit = Column(Integer, default=5)  # -1 for unlimited
+    folder_limit = Column(Integer, default=3)
+    share_links_limit = Column(Integer, default=5)
+    export_limit = Column(Integer, default=10)
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+class SubscriptionPlanFeature(Base):
+    __tablename__ = "subscription_plan_features"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    plan_id = Column(String(50), ForeignKey("subscription_plans.id"), nullable=False)
+    feature_text = Column(String(255), nullable=False)
+    sort_order = Column(Integer, default=0)
+    is_highlight = Column(Boolean, default=False)
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    
+    # Relationships
+    plan = relationship("SubscriptionPlan")

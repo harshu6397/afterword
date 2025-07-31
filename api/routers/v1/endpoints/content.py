@@ -5,13 +5,14 @@ from database.connection import get_db
 from api.controllers.content_controller import content_controller
 from api.handlers.response_handler import success
 from api.schemas.content_schemas import (
-    ContentGenerationRequest, EditContentRequest, ContentResponse, 
+    ContentGenerationRequest, EditContentRequest, ContentUpdateRequest, ContentResponse, 
     ContentListItem, ContentDetail
 )
 from core.dependencies import get_current_verified_user
 from database.models import User
 from constants import success_messages, app_constants
 from api.services.rate_limit_service import limiter, rate_limit_service
+from api.services.subscription_limit_service import subscription_limit_service
 
 router = APIRouter()
 
@@ -42,12 +43,15 @@ def generate_content(
     
     Requires authentication and email verification
     """
+    # Check subscription-based usage limits
+    subscription_limit_service.enforce_usage_limit(db, current_user, "generate_content")
+    
     # Check tier-specific rate limit
     if not rate_limit_service.check_rate_limit(current_user, "content_generation", request):
         user_limits = rate_limit_service.get_user_tier_limits(current_user)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Content generation limit exceeded. Your plan allows {user_limits['content_generation']} per hour. Please upgrade for higher limits."
+            detail=f"Content generation rate limit exceeded. Your plan allows {user_limits['content_generation']} per hour. Please try again later."
         )
     
     try:
@@ -97,12 +101,12 @@ def edit_content(
     
     Requires authentication and email verification
     """
-    # Check tier-specific rate limit
+    # Check tier-specific rate limit for editing
     if not rate_limit_service.check_rate_limit(current_user, "content_editing", request):
         user_limits = rate_limit_service.get_user_tier_limits(current_user)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Content editing limit exceeded. Your plan allows {user_limits['content_editing']} per hour. Please upgrade for higher limits."
+            detail=f"Content editing rate limit exceeded. Your plan allows {user_limits['content_editing']} per hour. Please try again later."
         )
     
     try:
@@ -195,6 +199,48 @@ def get_content_by_id(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to retrieve content: {str(e)}"
+        )
+
+@router.put("/my-contents/{content_id}", 
+            response_model=ContentDetail,
+            tags=[app_constants.TAGS["content"]], 
+            summary="Update Content")
+def update_content(
+    content_id: int,
+    params: ContentUpdateRequest,
+    current_user: User = Depends(get_current_verified_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Update specific content by ID
+    
+    - **content_id**: ID of the content to update
+    - **generated_content**: Updated content text
+    
+    Requires authentication and email verification
+    """
+    try:
+        content = content_controller.update_content(
+            db=db,
+            user_id=current_user.id,
+            content_id=content_id,
+            generated_content=params.generated_content
+        )
+        # return success(
+        #     message="Content updated successfully",
+        #     data=content,
+        #     status_code=status.HTTP_200_OK
+        # )
+        return content
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(e)
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to update content: {str(e)}"
         )
 
 @router.delete("/my-contents/{content_id}", 
@@ -355,6 +401,7 @@ def restore_content_version(
              tags=[app_constants.TAGS["content"]], 
              summary="Export Content to PDF")
 def export_content_to_pdf(
+    request: Request,
     content_id: int,
     current_user: User = Depends(get_current_verified_user),
     db: Session = Depends(get_db)
@@ -366,7 +413,20 @@ def export_content_to_pdf(
     
     Requires authentication and email verification
     """
+    # Check subscription-based usage limits
+    subscription_limit_service.enforce_usage_limit(db, current_user, "export_content")
+    
+    # Check tier-specific rate limit
+    if not rate_limit_service.check_rate_limit(current_user, "export", request):
+        user_limits = rate_limit_service.get_user_tier_limits(current_user)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Export rate limit exceeded. Your plan allows {user_limits['export']} per hour. Please try again later."
+        )
+    
     try:
+        # Increment usage counter
+        rate_limit_service.increment_usage(current_user, "export", request)
         result = content_controller.export_content_to_pdf(
             db=db,
             user_id=current_user.id,
@@ -392,6 +452,7 @@ def export_content_to_pdf(
              tags=[app_constants.TAGS["content"]], 
              summary="Export Content to DOCX")
 def export_content_to_docx(
+    request: Request,
     content_id: int,
     current_user: User = Depends(get_current_verified_user),
     db: Session = Depends(get_db)
@@ -403,7 +464,20 @@ def export_content_to_docx(
     
     Requires authentication and email verification
     """
+    # Check subscription-based usage limits
+    subscription_limit_service.enforce_usage_limit(db, current_user, "export_content")
+    
+    # Check tier-specific rate limit
+    if not rate_limit_service.check_rate_limit(current_user, "export", request):
+        user_limits = rate_limit_service.get_user_tier_limits(current_user)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Export rate limit exceeded. Your plan allows {user_limits['export']} per hour. Please try again later."
+        )
+    
     try:
+        # Increment usage counter
+        rate_limit_service.increment_usage(current_user, "export", request)
         result = content_controller.export_content_to_docx(
             db=db,
             user_id=current_user.id,
@@ -447,14 +521,16 @@ def get_usage_stats(
             days=days
         )
         
-        # Add current rate limit info
+        # Add current rate limit info and subscription limits
         from api.services.rate_limit_service import rate_limit_service
         user_limits = rate_limit_service.get_user_tier_limits(current_user)
+        subscription_limits = subscription_limit_service.get_all_usage_limits(db, current_user)
         
         result = {
             "usage_stats": stats,
             "subscription_tier": current_user.subscription_tier.value,
-            "rate_limits": user_limits
+            "rate_limits": user_limits,
+            "subscription_limits": subscription_limits
         }
         
         return success(

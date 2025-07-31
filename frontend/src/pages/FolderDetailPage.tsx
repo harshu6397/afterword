@@ -41,6 +41,7 @@ export default function FolderDetailPage() {
 
   const generateNewVersionMutation = useMutation({
     mutationFn: (options: {
+      url?: string;
       changes: string;
       title?: string;
       contentType?: string;
@@ -51,7 +52,8 @@ export default function FolderDetailPage() {
       format?: string;
     }) => 
       apiClient.generateNewVersionInFolder(parseInt(id!), {
-        title: options.title || `${folderDetail?.folder.folder_name} - Updated Version`,
+        url: options.url,
+        title: options.title || `${folderDetail?.folder.folder_name} - New Version`,
         custom_prompt: options.changes,
         content_type: options.contentType,
         language: options.language,
@@ -150,7 +152,7 @@ export default function FolderDetailPage() {
               className="btn-primary flex items-center"
             >
               <SparklesIcon className="h-4 w-4 mr-2" />
-              {generateNewVersionMutation.isPending ? 'Generating...' : 'Generate New Version'}
+              {generateNewVersionMutation.isPending ? 'Generating...' : 'Generate New Content'}
             </button>
           </div>
         </div>

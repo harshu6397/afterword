@@ -43,6 +43,134 @@ class ContentController:
         db.add(usage_log)
         return usage_log
 
+    def generate_content_in_specific_folder(
+        self, 
+        db: Session, 
+        user_id: int, 
+        url: str, 
+        content_type: str, 
+        title: Optional[str] = None, 
+        folder_id: Optional[int] = None, 
+        custom_prompt: Optional[str] = None,
+        language: Optional[str] = None,
+        tone: Optional[str] = None,
+        length: Optional[str] = None,
+        audience: Optional[str] = None,
+        format_type: Optional[str] = None
+    ):
+        """Generate content and force it into a specific folder without versioning logic"""
+        print(f"Generating content for {url} in specific folder {folder_id}")
+        
+        # Get video title for the new URL
+        video_title = None
+        try:
+            video_title = self.content_handler.get_video_title(url)
+        except:
+            pass
+        
+        # Don't use versioning - create as standalone content in the folder
+        version_number = 1  # Always start at 1 for new URL content
+        
+        # Create content record in database
+        content_record = Content(
+            user_id=user_id,
+            folder_id=folder_id,
+            title=title or f"Generated {content_type} from {url}",
+            youtube_url=url,  # Use the new URL, not the folder's URL
+            content_type=ContentType(content_type.upper()),
+            status=ContentStatus.PROCESSING,
+            version_number=version_number
+        )
+        
+        db.add(content_record)
+        db.commit()
+        db.refresh(content_record)
+        
+        try:
+            start_time = time.time()
+            
+            # Get transcription
+            transcription = self.content_handler.transcribe_video(url)
+            
+            # Update content with transcript
+            content_record.transcript = transcription
+            db.commit()
+            
+            # Generate content using AI with enhanced prompt building
+            system_prompt = EnhancedPromptBuilder.build_enhanced_prompt(
+                base_content_type=content_type,
+                custom_prompt=custom_prompt,
+                target_content_type=content_type,
+                language=language,
+                tone=tone,
+                length=length,
+                audience=audience,
+                format_type=format_type
+            )
+            
+            chatbot_response = self.chatbot_handler.handle_message([
+                {
+                    "role": "system",
+                    "content": system_prompt
+                },
+                {
+                    "role": "user",
+                    "content": transcription
+                }
+            ])
+            
+            # Calculate processing time and word count
+            processing_time = time.time() - start_time
+            word_count = len(chatbot_response.split()) if chatbot_response else 0
+            
+            # Update content record
+            content_record.generated_content = chatbot_response
+            content_record.processing_time = processing_time
+            content_record.word_count = word_count
+            content_record.status = ContentStatus.COMPLETED
+            
+            # Generate share token if content should be shareable
+            if not content_record.share_token:
+                content_record.share_token = secrets.token_urlsafe(16)
+            
+            db.commit()
+            db.refresh(content_record)
+            
+            # Create initial version
+            self._create_content_version(db, content_record, "Initial content generation")
+            
+            # Log usage
+            self._log_usage(
+                db=db,
+                user_id=user_id,
+                action="generate_content",
+                content_type=ContentType(content_type.upper()),
+                processing_time=processing_time,
+                metadata=f"URL: {url}, Title: {title or 'Auto-generated'}"
+            )
+            
+            # Update folder statistics
+            folder_controller.update_folder_stats(db, folder_id)
+            
+            db.commit()
+            
+            return {
+                "id": content_record.id,
+                "title": content_record.title,
+                "response": chatbot_response,
+                "processing_time": processing_time,
+                "word_count": word_count,
+                "status": content_record.status.value,
+                "share_token": content_record.share_token
+            }
+            
+        except Exception as e:
+            # Update status to failed
+            content_record.status = ContentStatus.FAILED
+            db.commit()
+            print(f"Error generating content: {e}")
+            raise e
+
     def generate_content(
         self, 
         db: Session, 
@@ -244,7 +372,7 @@ class ContentController:
         """Get user's content list with pagination"""
         contents = db.query(Content).filter(
             Content.user_id == user_id
-        ).offset(skip).limit(limit).all()
+        ).order_by(Content.created_at.desc()).offset(skip).limit(limit).all()
         
         return [
             {
@@ -300,6 +428,54 @@ class ContentController:
         db.commit()
         
         return {"message": "Content deleted successfully"}
+    
+    def update_content(self, db: Session, user_id: int, content_id: int, generated_content: str):
+        """Update content directly"""
+        content = db.query(Content).filter(
+            Content.id == content_id,
+            Content.user_id == user_id
+        ).first()
+        
+        if not content:
+            raise ValueError("Content not found or access denied")
+        
+        # Update the content
+        content.generated_content = generated_content
+        content.word_count = len(generated_content.split()) if generated_content else 0
+        content.current_version += 1
+        
+        db.commit()
+        db.refresh(content)
+        
+        # Create new version to track the update
+        self._create_content_version(db, content, "Direct content update")
+        
+        # Log usage
+        self._log_usage(
+            db=db,
+            user_id=user_id,
+            action="update_content",
+            content_type=content.content_type,
+            metadata=f"Content ID: {content_id}, Direct update"
+        )
+        
+        db.commit()
+        
+        return {
+            "id": content.id,
+            "title": content.title,
+            "youtube_url": content.youtube_url,
+            "content_type": content.content_type.value,
+            "status": content.status.value,
+            "transcript": content.transcript,
+            "generated_content": content.generated_content,
+            "is_public": content.is_public,
+            "share_token": content.share_token,
+            "processing_time": content.processing_time,
+            "word_count": content.word_count,
+            "created_at": content.created_at,
+            "updated_at": content.updated_at
+        }
     
     def get_content_history(self, db: Session, user_id: int, content_id: int):
         """Get version history for specific content"""
@@ -420,6 +596,16 @@ class ContentController:
         
         export_info = content_export_service.get_export_info(file_path)
         
+        # Log export usage
+        self._log_usage(
+            db=db,
+            user_id=user_id,
+            action="export_pdf",
+            content_type=content.content_type,
+            metadata=f"Content ID: {content_id}, Export type: PDF"
+        )
+        db.commit()
+        
         return {
             "content_id": content_id,
             "export_type": "pdf",
@@ -446,6 +632,16 @@ class ContentController:
             raise Exception("Failed to export content to DOCX")
         
         export_info = content_export_service.get_export_info(file_path)
+        
+        # Log export usage
+        self._log_usage(
+            db=db,
+            user_id=user_id,
+            action="export_docx",
+            content_type=content.content_type,
+            metadata=f"Content ID: {content_id}, Export type: DOCX"
+        )
+        db.commit()
         
         return {
             "content_id": content_id,

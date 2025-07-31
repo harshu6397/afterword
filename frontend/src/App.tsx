@@ -15,6 +15,8 @@ import FoldersPage from './pages/FoldersPage';
 import FolderDetailPage from './pages/FolderDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import SettingsPage from './pages/SettingsPage';
+import SharedContentPage from './pages/SharedContentPage';
+import SharedLinksPage from './pages/SharedLinksPage';
 
 // Create a client
 const queryClient = new QueryClient({
@@ -53,6 +55,12 @@ function App() {
               <Route
                 path="/verify-email"
                 element={<EmailVerificationPage />}
+              />
+              
+              {/* Public shared content route */}
+              <Route
+                path="/shared/:shareToken"
+                element={<SharedContentPage />}
               />
 
               {/* Protected routes */}
@@ -109,6 +117,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <SettingsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/shared-links"
+                element={
+                  <ProtectedRoute requireVerification>
+                    <SharedLinksPage />
                   </ProtectedRoute>
                 }
               />

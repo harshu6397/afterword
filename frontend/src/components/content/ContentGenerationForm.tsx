@@ -8,6 +8,7 @@ import { PlayIcon, DocumentTextIcon, NewspaperIcon, LanguageIcon, FolderIcon } f
 import { apiClient } from '../../lib/api';
 import { isValidYouTubeUrl, getErrorMessage } from '../../utils/helpers';
 import { FolderSelectionModal } from '../modals/FolderSelectionModal';
+import { SubscriptionModal } from '../modals/SubscriptionModal';
 import toast from 'react-hot-toast';
 
 const contentGenerationSchema = z.object({
@@ -19,6 +20,16 @@ const contentGenerationSchema = z.object({
   }),
   title: z.string().optional(),
   folder_id: z.number().optional(),
+  language: z.string().optional(),
+}).refine((data) => {
+  // If content type is translation, language is required
+  if (data.content_type === 'translation' && (!data.language || data.language === '')) {
+    return false;
+  }
+  return true;
+}, {
+  message: 'Language is required for translation content',
+  path: ['language'],
 });
 
 type ContentGenerationFormData = z.infer<typeof contentGenerationSchema>;
@@ -58,11 +69,36 @@ const contentTypes = [
   },
 ];
 
+const languages = [
+  { code: 'en', name: 'English' },
+  { code: 'es', name: 'Spanish' },
+  { code: 'fr', name: 'French' },
+  { code: 'de', name: 'German' },
+  { code: 'it', name: 'Italian' },
+  { code: 'pt', name: 'Portuguese' },
+  { code: 'ru', name: 'Russian' },
+  { code: 'ja', name: 'Japanese' },
+  { code: 'ko', name: 'Korean' },
+  { code: 'zh', name: 'Chinese (Mandarin)' },
+  { code: 'ar', name: 'Arabic' },
+  { code: 'hi', name: 'Hindi' },
+  { code: 'nl', name: 'Dutch' },
+  { code: 'sv', name: 'Swedish' },
+  { code: 'no', name: 'Norwegian' },
+  { code: 'da', name: 'Danish' },
+  { code: 'fi', name: 'Finnish' },
+  { code: 'pl', name: 'Polish' },
+  { code: 'tr', name: 'Turkish' },
+  { code: 'th', name: 'Thai' },
+];
+
 export function ContentGenerationForm() {
   const [selectedType, setSelectedType] = useState<string>('');
+  const [selectedLanguage, setSelectedLanguage] = useState<string>('');
   const [selectedFolderId, setSelectedFolderId] = useState<number | null>(null);
   const [selectedFolderName, setSelectedFolderName] = useState<string>('');
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [videoTitle, setVideoTitle] = useState<string>('');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -81,7 +117,7 @@ export function ContentGenerationForm() {
   const generateContentMutation = useMutation({
     mutationFn: async (data: ContentGenerationFormData) => {
       if (selectedFolderId) {
-        // If folder is selected, generate content in that folder
+        // If existing folder is selected, generate content in that folder
         const content = await apiClient.generateNewVersionInFolder(selectedFolderId, {
           title: data.title || videoTitle
         });
@@ -96,8 +132,11 @@ export function ContentGenerationForm() {
           share_token: content.share_token || ''
         };
       } else {
-        // Generate new content (this will create a new folder)
-        return apiClient.generateContent(data);
+        // Generate new content (this will create a new folder automatically based on URL and content type)
+        return apiClient.generateContent({
+          ...data,
+          folder_id: selectedFolderId || undefined // Only pass folder_id if explicitly selected
+        });
       }
     },
     onSuccess: (result) => {
@@ -106,14 +145,36 @@ export function ContentGenerationForm() {
       queryClient.invalidateQueries({ queryKey: ['folders'] });
       navigate(`/content/${result.id}`);
     },
-    onError: (error) => {
-      toast.error(getErrorMessage(error));
+    onError: (error: any) => {
+      const errorMessage = getErrorMessage(error);
+      
+      // Handle subscription limit errors (402 Payment Required)
+      if (error?.response?.status === 402) {
+        toast.error(errorMessage);
+        setTimeout(() => setShowSubscriptionModal(true), 1000);
+        return;
+      }
+      
+      // Handle rate limit errors (429 Too Many Requests)
+      if (error?.response?.status === 429) {
+        toast.error(errorMessage);
+        return;
+      }
+      
+      // Handle other errors
+      toast.error(errorMessage);
+      
+      // Check if it's a usage limit error from message content
+      if (errorMessage.toLowerCase().includes('limit') || 
+          errorMessage.toLowerCase().includes('upgrade')) {
+        setTimeout(() => setShowSubscriptionModal(true), 1000);
+      }
     },
   });
 
   const watchUrl = watch('url');
 
-  // Extract video title from YouTube URL (simplified version)
+  // Extract video title from YouTube URL and clear folder selection when URL changes
   useEffect(() => {
     if (watchUrl && isValidYouTubeUrl(watchUrl)) {
       // Extract video ID from URL
@@ -122,37 +183,30 @@ export function ContentGenerationForm() {
         const videoId = videoIdMatch[1];
         setVideoTitle(`YouTube Video (${videoId})`);
       }
+      // Clear folder selection when URL changes to avoid using wrong folder
+      clearFolderSelection();
     } else {
       setVideoTitle('');
+      clearFolderSelection();
     }
   }, [watchUrl]);
 
   const onSubmit = (data: ContentGenerationFormData) => {
-    if (!selectedFolderId) {
-      // Show folder selection modal first
-      setIsFolderModalOpen(true);
-      return;
-    }
+    // If a folder is selected, use it, otherwise let the backend create a new folder automatically
     generateContentMutation.mutate(data);
   };
 
   const handleFolderSelect = (folderId: number | null, isNewFolder: boolean, folderData?: any) => {
     if (isNewFolder && folderData) {
-      // Create new folder and generate content
+      // Set folder data for new folder creation (don't generate yet)
       setSelectedFolderId(null);
       setSelectedFolderName(folderData.folder_name);
-      // Generate content without folder_id to create new folder
-      const formData = getValues();
-      generateContentMutation.mutate({
-        ...formData,
-        title: formData.title || folderData.folder_name
-      });
+      // Store folder data for later use when form is submitted
+      setValue('title', getValues().title || folderData.folder_name);
     } else if (folderId) {
-      // Use existing folder
+      // Set selected existing folder (don't generate yet)
       setSelectedFolderId(folderId);
-      // Generate content in selected folder
-      const formData = getValues();
-      generateContentMutation.mutate(formData);
+      setSelectedFolderName('');
     }
   };
 
@@ -164,6 +218,12 @@ export function ContentGenerationForm() {
   const handleTypeSelect = (typeId: string) => {
     setSelectedType(typeId);
     setValue('content_type', typeId as 'blog' | 'article' | 'notes' | 'translation');
+    
+    // Clear language selection if switching away from translation
+    if (typeId !== 'translation') {
+      setSelectedLanguage('');
+      setValue('language', '');
+    }
   };
 
   return (
@@ -249,11 +309,58 @@ export function ContentGenerationForm() {
             )}
           </div>
 
+          {/* Language Selection - Only show for translation content type */}
+          {selectedType === 'translation' && (
+            <div>
+              <label htmlFor="language" className="block text-sm font-medium text-gray-700 mb-2">
+                Target Language <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <LanguageIcon className="h-5 w-5 text-gray-400" />
+                </div>
+                <select
+                  {...register('language')}
+                  id="language"
+                  value={selectedLanguage}
+                  onChange={(e) => {
+                    setSelectedLanguage(e.target.value);
+                    setValue('language', e.target.value);
+                  }}
+                  className="input-field pl-10 appearance-none"
+                  disabled={generateContentMutation.isPending}
+                  required={selectedType === 'translation'}
+                >
+                  <option value="">Select target language...</option>
+                  {languages.map((lang) => (
+                    <option key={lang.code} value={lang.code}>
+                      {lang.name}
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                  <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
+              {errors.language && (
+                <p className="mt-1 text-sm text-red-600">{errors.language.message}</p>
+              )}
+              <p className="mt-1 text-xs text-gray-500">
+                Choose the language you want the content to be translated to.
+              </p>
+            </div>
+          )}
+
           {/* Folder Selection */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Select Folder <span className="text-red-500">*</span>
+              Folder Selection <span className="text-gray-500 text-xs">(Optional)</span>
             </label>
+            <p className="text-xs text-gray-500 mb-3">
+              Leave empty to create a new folder automatically, or select an existing folder to add a new version.
+            </p>
             <div className="space-y-3">
               {selectedFolderId || selectedFolderName ? (
                 <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
@@ -284,7 +391,7 @@ export function ContentGenerationForm() {
                       ? 'Enter valid YouTube URL first'
                       : !selectedType 
                       ? 'Select content type first'
-                      : 'Choose folder for your content'
+                      : 'Select existing folder (or skip to create new)'
                     }
                   </span>
                 </button>
@@ -314,14 +421,20 @@ export function ContentGenerationForm() {
           <div className="flex justify-end">
             <button
               type="submit"
-              disabled={generateContentMutation.isPending || !selectedType || (!selectedFolderId && !selectedFolderName)}
+              disabled={
+                generateContentMutation.isPending || 
+                !selectedType || 
+                (selectedType === 'translation' && !selectedLanguage)
+              }
               className="btn-primary flex items-center px-8 py-3 text-base"
             >
               {generateContentMutation.isPending && (
                 <div className="loading-spinner mr-2" />
               )}
               {generateContentMutation.isPending ? 'Generating...' : 
-               (!selectedType || (!selectedFolderId && !selectedFolderName)) ? 'Select Folder to Continue' : 'Generate Content'}
+               !selectedType ? 'Select Content Type to Continue' : 
+               selectedType === 'translation' && !selectedLanguage ? 'Select Language to Continue' :
+               selectedFolderId ? 'Generate New Version' : 'Generate Content'}
             </button>
           </div>
         </form>
@@ -368,6 +481,12 @@ export function ContentGenerationForm() {
           youtubeUrl={watchUrl || ''}
           contentType={selectedType}
           videoTitle={videoTitle}
+        />
+        
+        {/* Subscription Modal */}
+        <SubscriptionModal 
+          isOpen={showSubscriptionModal} 
+          onClose={() => setShowSubscriptionModal(false)} 
         />
       </div>
     </div>

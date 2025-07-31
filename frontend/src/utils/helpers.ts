@@ -54,6 +54,52 @@ export function formatRelativeTime(date: string | Date): string {
   return formatDate(date);
 }
 
+export function formatExpirationTime(date: string | Date): string {
+  const d = new Date(date);
+  const now = new Date();
+  const diffInSeconds = Math.floor((d.getTime() - now.getTime()) / 1000);
+
+  // If already expired (negative diff)
+  if (diffInSeconds <= 0) {
+    const pastDiffInSeconds = Math.abs(diffInSeconds);
+    if (pastDiffInSeconds < 60) {
+      return 'just now';
+    }
+    const pastDiffInMinutes = Math.floor(pastDiffInSeconds / 60);
+    if (pastDiffInMinutes < 60) {
+      return `${pastDiffInMinutes} minute${pastDiffInMinutes > 1 ? 's' : ''} ago`;
+    }
+    const pastDiffInHours = Math.floor(pastDiffInMinutes / 60);
+    if (pastDiffInHours < 24) {
+      return `${pastDiffInHours} hour${pastDiffInHours > 1 ? 's' : ''} ago`;
+    }
+    const pastDiffInDays = Math.floor(pastDiffInHours / 24);
+    return `${pastDiffInDays} day${pastDiffInDays > 1 ? 's' : ''} ago`;
+  }
+
+  // Future dates
+  if (diffInSeconds < 60) {
+    return 'in less than a minute';
+  }
+
+  const diffInMinutes = Math.floor(diffInSeconds / 60);
+  if (diffInMinutes < 60) {
+    return `in ${diffInMinutes} minute${diffInMinutes > 1 ? 's' : ''}`;
+  }
+
+  const diffInHours = Math.floor(diffInMinutes / 60);
+  if (diffInHours < 24) {
+    return `in ${diffInHours} hour${diffInHours > 1 ? 's' : ''}`;
+  }
+
+  const diffInDays = Math.floor(diffInHours / 24);
+  if (diffInDays < 7) {
+    return `in ${diffInDays} day${diffInDays > 1 ? 's' : ''}`;
+  }
+
+  return formatDate(date);
+}
+
 // Content utilities
 export function getContentTypeLabel(type: string): string {
   const labels: Record<string, string> = {

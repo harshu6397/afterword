@@ -1,5 +1,7 @@
-import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 import {
   PlusIcon,
   DocumentTextIcon,
@@ -8,6 +10,10 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import { AppLayout } from '../components/layout/AppLayout';
+import { ConfirmationModal } from '../components/modals/ConfirmationModal';
+import { SubscriptionModal } from '../components/modals/SubscriptionModal';
+import { DashboardCharts } from '../components/charts/DashboardCharts';
+import { useConfirmation } from '../hooks/useConfirmation';
 import { apiClient } from '../lib/api';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -22,11 +28,34 @@ import {
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { confirmation, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
+  const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Fetch user's content
+  // Handle checkout success/cancel
+  useEffect(() => {
+    const checkout = searchParams.get('checkout');
+    if (checkout === 'success') {
+      toast.success('Payment successful! Your subscription has been activated.');
+      // Remove the checkout parameter from URL
+      setSearchParams(prev => {
+        prev.delete('checkout');
+        return prev;
+      });
+    } else if (checkout === 'cancelled') {
+      toast.error('Payment was cancelled. You can try again anytime.');
+      // Remove the checkout parameter from URL
+      setSearchParams(prev => {
+        prev.delete('checkout');
+        return prev;
+      });
+    }
+  }, [searchParams, setSearchParams]);
+
+  // Fetch user's content (only 3 most recent)
   const { data: contents = [], isLoading: contentsLoading, refetch: refetchContents } = useQuery({
     queryKey: ['my-contents'],
-    queryFn: () => apiClient.getMyContents({ limit: 10 }),
+    queryFn: () => apiClient.getMyContents({ limit: 3 }),
   });
 
   // Fetch usage stats
@@ -36,14 +65,21 @@ export default function DashboardPage() {
   });
 
   const handleDeleteContent = async (contentId: number) => {
-    if (window.confirm('Are you sure you want to delete this content?')) {
-      try {
-        await apiClient.deleteContent(contentId);
-        refetchContents();
-      } catch (error) {
-        console.error('Failed to delete content:', error);
-      }
-    }
+    showConfirmation({
+      title: 'Delete Content',
+      message: 'Are you sure you want to delete this content? This action cannot be undone.',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      variant: 'danger',
+      onConfirm: async () => {
+        try {
+          await apiClient.deleteContent(contentId);
+          refetchContents();
+        } catch (error) {
+          console.error('Failed to delete content:', error);
+        }
+      },
+    });
   };
 
   const getWelcomeMessage = () => {
@@ -53,27 +89,6 @@ export default function DashboardPage() {
     return 'Good evening';
   };
 
-  const quickStats = usageStats ? [
-    {
-      name: 'Content Generated',
-      value: usageStats.usage_stats.actions_by_type.generate_content || 0,
-      subtext: 'This week',
-    },
-    {
-      name: 'Total Words',
-      value: formatWordCount(
-        Object.values(usageStats.usage_stats.content_types_generated).reduce((a, b) => a + b, 0) * 500 // Rough estimate
-      ),
-      subtext: 'Generated',
-    },
-    {
-      name: 'Processing Time',
-      value: usageStats.usage_stats.total_processing_time > 0 
-        ? formatProcessingTime(usageStats.usage_stats.total_processing_time)
-        : '0s',
-      subtext: 'Total time',
-    },
-  ] : [];
 
   return (
     <AppLayout>
@@ -123,33 +138,32 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="card">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <span className={`px-3 py-1 rounded-full text-sm font-medium ${getSubscriptionTierColor(user?.subscription_tier || 'free')}`}>
-                  {(user?.subscription_tier || 'free').toUpperCase()}
-                </span>
+          <div className="card hover:shadow-lg transition-shadow duration-200 cursor-pointer" onClick={() => setShowSubscriptionModal(true)}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <div className="flex-shrink-0">
+                  <span className={`px-3 py-1 rounded-full text-sm font-medium ${getSubscriptionTierColor(user?.subscription_tier || 'free')}`}>
+                    {(user?.subscription_tier || 'free').toUpperCase()}
+                  </span>
+                </div>
+                <div className="ml-4">
+                  <h3 className="text-lg font-medium text-gray-900">Subscription</h3>
+                  <p className="text-gray-600 text-sm">Current plan</p>
+                </div>
               </div>
-              <div className="ml-4">
-                <h3 className="text-lg font-medium text-gray-900">Subscription</h3>
-                <p className="text-gray-600 text-sm">Current plan</p>
-              </div>
+              {user?.subscription_tier === 'free' && (
+                <div className="flex-shrink-0">
+                  <span className="text-blue-600 text-sm font-medium hover:text-blue-700">
+                    Upgrade →
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Quick Stats */}
-        {quickStats.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            {quickStats.map((stat) => (
-              <div key={stat.name} className="card text-center">
-                <div className="text-2xl font-bold text-blue-600">{stat.value}</div>
-                <div className="text-sm font-medium text-gray-900 mt-1">{stat.name}</div>
-                <div className="text-xs text-gray-500">{stat.subtext}</div>
-              </div>
-            ))}
-          </div>
-        )}
+        {/* Charts and Analytics */}
+        <DashboardCharts usageStats={usageStats} />
 
         {/* Recent Content */}
         <div className="card">
@@ -249,6 +263,24 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      {/* Confirmation Modal */}
+      <ConfirmationModal
+        isOpen={confirmation.isOpen}
+        onClose={hideConfirmation}
+        onConfirm={handleConfirm}
+        title={confirmation.title}
+        message={confirmation.message}
+        confirmText={confirmation.confirmText}
+        cancelText={confirmation.cancelText}
+        variant={confirmation.variant}
+      />
+      
+      {/* Subscription Modal */}
+      <SubscriptionModal 
+        isOpen={showSubscriptionModal} 
+        onClose={() => setShowSubscriptionModal(false)} 
+      />
     </AppLayout>
   );
 }
