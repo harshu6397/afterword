@@ -75,6 +75,7 @@ export default function SettingsPage() {
     queryFn: () => apiClient.getUsageStats(30),
   });
 
+
   // Initialize all forms at the top level to avoid hook order issues
   const profileForm = useForm<ProfileForm>({
     resolver: zodResolver(profileSchema),
@@ -177,9 +178,10 @@ export default function SettingsPage() {
     { id: 'profile', name: 'Profile', icon: UserIcon },
     { id: 'preferences', name: 'Preferences', icon: CogIcon },
     { id: 'notifications', name: 'Notifications', icon: BellIcon },
-    { id: 'security', name: 'Security', icon: ShieldCheckIcon },
+    { id: 'security', name:'Security', icon: ShieldCheckIcon },
     { id: 'billing', name: 'Billing', icon: CreditCardIcon },
   ];
+
 
   const renderUsageStats = () => {
     if (!usageStats) {

@@ -61,6 +61,7 @@ export function BillingManagement() {
     enabled: !!user
   });
 
+
   // Create billing portal session
   const billingPortalMutation = useMutation({
     mutationFn: () => apiClient.createBillingPortalSession({
@@ -94,6 +95,7 @@ export function BillingManagement() {
 
   const activeSubscription = subscriptionStatus?.subscriptions?.[0];
 
+
   const handleManageBilling = () => {
     billingPortalMutation.mutate();
   };
@@ -106,7 +108,7 @@ export function BillingManagement() {
 
   // Helper functions for progress calculations
   const getUsagePercentage = (used: number, limit: number) => {
-    if (limit === -1) return 0; // Unlimited
+    if (!used || !limit || limit === -1) return 0; // Unlimited or undefined
     return Math.min((used / limit) * 100, 100);
   };
 
@@ -123,12 +125,13 @@ export function BillingManagement() {
   };
 
   const formatUsageCount = (count: number) => {
-    return count.toLocaleString();
+    return (count || 0).toLocaleString();
   };
+
 
   if (statusLoading || usageLoading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-8">
         {/* Loading skeleton */}
         <div className="animate-pulse">
           <div className="bg-gradient-to-r from-blue-50 to-purple-50 rounded-2xl p-8">
@@ -192,16 +195,34 @@ export function BillingManagement() {
                   )}
                 </div>
                 
-                {activeSubscription && (
+                {activeSubscription && activeSubscription.current_period_end && (
                   <div className="flex items-center space-x-2 text-blue-200">
                     <CalendarIcon className="w-4 h-4" />
                     <span className="text-sm">
-                      Next billing: {new Date(activeSubscription.current_period_end * 1000).toLocaleDateString('en-US', { 
-                        month: 'long', 
-                        day: 'numeric', 
-                        year: 'numeric' 
-                      })}
+                      Next billing: {(() => {
+                        try {
+                          const date = new Date(activeSubscription.current_period_end * 1000);
+                          return date.toLocaleDateString('en-US', { 
+                            month: 'long', 
+                            day: 'numeric', 
+                            year: 'numeric' 
+                          });
+                        } catch (error) {
+                          console.error('Error formatting billing date:', error);
+                          return 'Date unavailable';
+                        }
+                      })()}
                     </span>
+                  </div>
+                )}
+                
+                {/* Show subscription status info */}
+                {activeSubscription && (
+                  <div className="flex items-center space-x-4 text-blue-200 text-xs mt-2">
+                    <span>Status: {activeSubscription.status?.charAt(0).toUpperCase() + activeSubscription.status?.slice(1)}</span>
+                    {activeSubscription.cancel_at_period_end && (
+                      <span className="text-yellow-200">⚠️ Cancels at period end</span>
+                    )}
                   </div>
                 )}
               </div>
@@ -254,11 +275,11 @@ export function BillingManagement() {
             <div className="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-lg transition-shadow">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <div className={`p-2 rounded-lg ${getProgressBgColor(getUsagePercentage(usageData.content_generation_used, usageData.content_generation_limit))}`}>
+                  <div className={`p-2 rounded-lg ${getProgressBgColor(getUsagePercentage(usageData.content_generation_used || 0, usageData.content_generation_limit || 0))}`}>
                     <DocumentTextIcon className={`w-5 h-5 ${
-                      getUsagePercentage(usageData.content_generation_used, usageData.content_generation_limit) >= 90 
+                      getUsagePercentage(usageData.content_generation_used || 0, usageData.content_generation_limit || 0) >= 90 
                         ? 'text-red-600' 
-                        : getUsagePercentage(usageData.content_generation_used, usageData.content_generation_limit) >= 70 
+                        : getUsagePercentage(usageData.content_generation_used || 0, usageData.content_generation_limit || 0) >= 70 
                         ? 'text-yellow-600' 
                         : 'text-blue-600'
                     }`} />
@@ -273,17 +294,17 @@ export function BillingManagement() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-2xl font-bold text-gray-900">
-                    {formatUsageCount(usageData.content_generation_used)}
+                    {formatUsageCount(usageData.content_generation_used || 0)}
                   </span>
                   <span className="text-sm text-gray-500">
-                    / {usageData.content_generation_limit === -1 ? '∞' : formatUsageCount(usageData.content_generation_limit)}
+                    / {(usageData.content_generation_limit || 0) === -1 ? '∞' : formatUsageCount(usageData.content_generation_limit || 0)}
                   </span>
                 </div>
-                {usageData.content_generation_limit !== -1 && (
+                {(usageData.content_generation_limit || 0) !== -1 && (
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
-                      className={`h-2 rounded-full transition-all duration-300 ${getProgressColor(getUsagePercentage(usageData.content_generation_used, usageData.content_generation_limit))}`}
-                      style={{width: `${getUsagePercentage(usageData.content_generation_used, usageData.content_generation_limit)}%`}}
+                      className={`h-2 rounded-full transition-all duration-300 ${getProgressColor(getUsagePercentage(usageData.content_generation_used || 0, usageData.content_generation_limit || 0))}`}
+                      style={{width: `${getUsagePercentage(usageData.content_generation_used || 0, usageData.content_generation_limit || 0)}%`}}
                     ></div>
                   </div>
                 )}
@@ -294,11 +315,11 @@ export function BillingManagement() {
             <div className="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-lg transition-shadow">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <div className={`p-2 rounded-lg ${getProgressBgColor(getUsagePercentage(usageData.folder_used, usageData.folder_limit))}`}>
+                  <div className={`p-2 rounded-lg ${getProgressBgColor(getUsagePercentage(usageData.folder_used || 0, usageData.folder_limit || 0))}`}>
                     <DocumentArrowDownIcon className={`w-5 h-5 ${
-                      getUsagePercentage(usageData.folder_used, usageData.folder_limit) >= 90 
+                      getUsagePercentage(usageData.folder_used || 0, usageData.folder_limit || 0) >= 90 
                         ? 'text-red-600' 
-                        : getUsagePercentage(usageData.folder_used, usageData.folder_limit) >= 70 
+                        : getUsagePercentage(usageData.folder_used || 0, usageData.folder_limit || 0) >= 70 
                         ? 'text-yellow-600' 
                         : 'text-blue-600'
                     }`} />
@@ -313,17 +334,17 @@ export function BillingManagement() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-2xl font-bold text-gray-900">
-                    {formatUsageCount(usageData.folder_used)}
+                    {formatUsageCount(usageData.folder_used || 0)}
                   </span>
                   <span className="text-sm text-gray-500">
-                    / {usageData.folder_limit === -1 ? '∞' : formatUsageCount(usageData.folder_limit)}
+                    / {(usageData.folder_limit || 0) === -1 ? '∞' : formatUsageCount(usageData.folder_limit || 0)}
                   </span>
                 </div>
-                {usageData.folder_limit !== -1 && (
+                {(usageData.folder_limit || 0) !== -1 && (
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
-                      className={`h-2 rounded-full transition-all duration-300 ${getProgressColor(getUsagePercentage(usageData.folder_used, usageData.folder_limit))}`}
-                      style={{width: `${getUsagePercentage(usageData.folder_used, usageData.folder_limit)}%`}}
+                      className={`h-2 rounded-full transition-all duration-300 ${getProgressColor(getUsagePercentage(usageData.folder_used || 0, usageData.folder_limit || 0))}`}
+                      style={{width: `${getUsagePercentage(usageData.folder_used || 0, usageData.folder_limit || 0)}%`}}
                     ></div>
                   </div>
                 )}
@@ -334,11 +355,11 @@ export function BillingManagement() {
             <div className="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-lg transition-shadow">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <div className={`p-2 rounded-lg ${getProgressBgColor(getUsagePercentage(usageData.share_links_used, usageData.share_links_limit))}`}>
+                  <div className={`p-2 rounded-lg ${getProgressBgColor(getUsagePercentage(usageData.share_links_used || 0, usageData.share_links_limit || 0))}`}>
                     <EyeIcon className={`w-5 h-5 ${
-                      getUsagePercentage(usageData.share_links_used, usageData.share_links_limit) >= 90 
+                      getUsagePercentage(usageData.share_links_used || 0, usageData.share_links_limit || 0) >= 90 
                         ? 'text-red-600' 
-                        : getUsagePercentage(usageData.share_links_used, usageData.share_links_limit) >= 70 
+                        : getUsagePercentage(usageData.share_links_used || 0, usageData.share_links_limit || 0) >= 70 
                         ? 'text-yellow-600' 
                         : 'text-blue-600'
                     }`} />
@@ -353,17 +374,17 @@ export function BillingManagement() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-2xl font-bold text-gray-900">
-                    {formatUsageCount(usageData.share_links_used)}
+                    {formatUsageCount(usageData.share_links_used || 0)}
                   </span>
                   <span className="text-sm text-gray-500">
-                    / {usageData.share_links_limit === -1 ? '∞' : formatUsageCount(usageData.share_links_limit)}
+                    / {(usageData.share_links_limit || 0) === -1 ? '∞' : formatUsageCount(usageData.share_links_limit || 0)}
                   </span>
                 </div>
-                {usageData.share_links_limit !== -1 && (
+                {(usageData.share_links_limit || 0) !== -1 && (
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
-                      className={`h-2 rounded-full transition-all duration-300 ${getProgressColor(getUsagePercentage(usageData.share_links_used, usageData.share_links_limit))}`}
-                      style={{width: `${getUsagePercentage(usageData.share_links_used, usageData.share_links_limit)}%`}}
+                      className={`h-2 rounded-full transition-all duration-300 ${getProgressColor(getUsagePercentage(usageData.share_links_used || 0, usageData.share_links_limit || 0))}`}
+                      style={{width: `${getUsagePercentage(usageData.share_links_used || 0, usageData.share_links_limit || 0)}%`}}
                     ></div>
                   </div>
                 )}
@@ -374,11 +395,11 @@ export function BillingManagement() {
             <div className="bg-white rounded-xl border border-gray-200 p-6 hover:shadow-lg transition-shadow">
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center space-x-3">
-                  <div className={`p-2 rounded-lg ${getProgressBgColor(getUsagePercentage(usageData.export_used, usageData.export_limit))}`}>
+                  <div className={`p-2 rounded-lg ${getProgressBgColor(getUsagePercentage(usageData.export_used || 0, usageData.export_limit || 0))}`}>
                     <ArrowTrendingUpIcon className={`w-5 h-5 ${
-                      getUsagePercentage(usageData.export_used, usageData.export_limit) >= 90 
+                      getUsagePercentage(usageData.export_used || 0, usageData.export_limit || 0) >= 90 
                         ? 'text-red-600' 
-                        : getUsagePercentage(usageData.export_used, usageData.export_limit) >= 70 
+                        : getUsagePercentage(usageData.export_used || 0, usageData.export_limit || 0) >= 70 
                         ? 'text-yellow-600' 
                         : 'text-blue-600'
                     }`} />
@@ -393,17 +414,17 @@ export function BillingManagement() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-2xl font-bold text-gray-900">
-                    {formatUsageCount(usageData.export_used)}
+                    {formatUsageCount(usageData.export_used || 0)}
                   </span>
                   <span className="text-sm text-gray-500">
-                    / {usageData.export_limit === -1 ? '∞' : formatUsageCount(usageData.export_limit)}
+                    / {(usageData.export_limit || 0) === -1 ? '∞' : formatUsageCount(usageData.export_limit || 0)}
                   </span>
                 </div>
-                {usageData.export_limit !== -1 && (
+                {(usageData.export_limit || 0) !== -1 && (
                   <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
-                      className={`h-2 rounded-full transition-all duration-300 ${getProgressColor(getUsagePercentage(usageData.export_used, usageData.export_limit))}`}
-                      style={{width: `${getUsagePercentage(usageData.export_used, usageData.export_limit)}%`}}
+                      className={`h-2 rounded-full transition-all duration-300 ${getProgressColor(getUsagePercentage(usageData.export_used || 0, usageData.export_limit || 0))}`}
+                      style={{width: `${getUsagePercentage(usageData.export_used || 0, usageData.export_limit || 0)}%`}}
                     ></div>
                   </div>
                 )}
@@ -558,7 +579,7 @@ export function BillingManagement() {
                 until the end of your current billing period, then your account will be downgraded to the free plan.
               </p>
               
-              {activeSubscription && (
+              {activeSubscription && activeSubscription.current_period_end && (
                 <div className="bg-blue-50 rounded-lg p-4 mb-6">
                   <div className="flex items-center justify-center space-x-2 text-blue-700">
                     <ClockIcon className="w-4 h-4" />

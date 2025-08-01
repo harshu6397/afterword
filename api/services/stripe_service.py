@@ -82,6 +82,13 @@ class StripeService:
                 return_url=return_url,
             )
             return session.url
+        except stripe.error.InvalidRequestError as e:
+            if "No configuration provided" in str(e):
+                raise Exception(
+                    "Stripe Customer Portal is not configured. Please set up the portal configuration in your Stripe dashboard at: "
+                    "https://dashboard.stripe.com/test/settings/billing/portal"
+                )
+            raise Exception(f"Failed to create billing portal session: {str(e)}")
         except stripe.error.StripeError as e:
             raise Exception(f"Failed to create billing portal session: {str(e)}")
     
