@@ -11,6 +11,7 @@ from api.schemas.share_schemas import (
     CreateShareLinkRequest, ShareLinkResponse, ShareLinkListItem, 
     SharedContentView, ShareLinkUpdateRequest, SharePasswordRequest
 )
+from api.handlers.response_handler import success
 from constants import app_constants
 
 router = APIRouter()
@@ -61,7 +62,11 @@ def create_share_link(
             max_views=params.max_views,
             allow_download=params.allow_download
         )
-        return share_link
+        return success(
+            message="Share link created successfully",
+            data=share_link,
+            status_code=status.HTTP_201_CREATED
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -74,7 +79,6 @@ def create_share_link(
         )
 
 @router.get("/my-share-links", 
-            response_model=List[ShareLinkListItem],
             tags=[app_constants.TAGS["content"]], 
             summary="Get User's Share Links")
 def get_my_share_links(
@@ -98,7 +102,11 @@ def get_my_share_links(
             skip=skip,
             limit=limit
         )
-        return share_links
+        return success(
+            message="Share links retrieved successfully",
+            data=share_links,
+            status_code=status.HTTP_200_OK
+        )
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -106,7 +114,6 @@ def get_my_share_links(
         )
 
 @router.put("/share-links/{share_link_id}", 
-            response_model=ShareLinkResponse,
             tags=[app_constants.TAGS["content"]], 
             summary="Update Share Link")
 def update_share_link(
@@ -136,7 +143,11 @@ def update_share_link(
             max_views=params.max_views,
             allow_download=params.allow_download
         )
-        return share_link
+        return success(
+            message="Share link updated successfully",
+            data=share_link,
+            status_code=status.HTTP_200_OK
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -169,7 +180,11 @@ def delete_share_link(
             user_id=current_user.id,
             share_link_id=share_link_id
         )
-        return result
+        return success(
+            message="Share link deleted successfully",
+            data=result,
+            status_code=status.HTTP_200_OK
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -184,7 +199,6 @@ def delete_share_link(
 # Public endpoints (no authentication required)
 
 @router.get("/shared/{share_token}", 
-            response_model=SharedContentView,
             tags=["public"], 
             summary="View Shared Content")
 def view_shared_content(
@@ -203,7 +217,11 @@ def view_shared_content(
             db=db,
             share_token=share_token
         )
-        return content
+        return success(
+            message="Shared content retrieved successfully",
+            data=content,
+            status_code=status.HTTP_200_OK
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -216,7 +234,6 @@ def view_shared_content(
         )
 
 @router.post("/shared/{share_token}/access", 
-             response_model=SharedContentView,
              tags=["public"], 
              summary="Access Password Protected Content")
 def access_protected_content(
@@ -238,7 +255,11 @@ def access_protected_content(
             share_token=share_token,
             password=params.password
         )
-        return content
+        return success(
+            message="Protected content accessed successfully",
+            data=content,
+            status_code=status.HTTP_200_OK
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

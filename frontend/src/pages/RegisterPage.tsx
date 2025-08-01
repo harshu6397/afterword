@@ -5,6 +5,7 @@ export default function RegisterPage() {
   const navigate = useNavigate();
 
   const handleRegisterSuccess = () => {
+    // Navigate to dashboard - if user is not verified, ProtectedRoute will show verification screen
     navigate('/dashboard', { replace: true });
   };
 

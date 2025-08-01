@@ -704,5 +704,32 @@ class ContentController:
         
         return stats
 
+    def get_user_content_stats(self, db: Session, user_id: int):
+        """Get user's content statistics"""
+        total_content = db.query(Content).filter(
+            Content.user_id == user_id
+        ).count()
+        
+        recent_content = db.query(Content).filter(
+            Content.user_id == user_id
+        ).order_by(Content.created_at.desc()).limit(3).all()
+        
+        return {
+            "total_count": total_content,
+            "recent_content": [
+                {
+                    "id": content.id,
+                    "title": content.title,
+                    "content_type": content.content_type.value,
+                    "status": content.status.value,
+                    "processing_time": content.processing_time,
+                    "word_count": content.word_count,
+                    "created_at": content.created_at,
+                    "updated_at": content.updated_at
+                }
+                for content in recent_content
+            ]
+        }
+
 
 content_controller = ContentController()

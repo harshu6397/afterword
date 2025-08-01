@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request, Header
+from fastapi import APIRouter, Depends, HTTPException, Request, Header, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from typing import Optional, Dict, Any
@@ -9,6 +9,7 @@ from database.models import User
 from api.services.stripe_service import stripe_service
 from api.controllers.stripe_webhook_controller import stripe_webhook_controller
 from api.schemas.subscription_schemas import CheckoutSessionRequest, BillingPortalRequest
+from api.handlers.response_handler import success
 
 logger = logging.getLogger(__name__)
 
@@ -60,11 +61,11 @@ async def create_checkout_session(
         
         logger.info(f"Created checkout session for user {current_user.id}, tier: {request.subscription_tier}")
         
-        return {
-            "status": True,
-            "message": "Checkout session created successfully",
-            "data": session_data
-        }
+        return success(
+            message="Checkout session created successfully",
+            data=session_data,
+            status_code=status.HTTP_201_CREATED
+        )
         
     except Exception as e:
         logger.error(f"Failed to create checkout session: {str(e)}")
@@ -94,11 +95,11 @@ async def create_billing_portal_session(
         
         logger.info(f"Created billing portal session for user {current_user.id}")
         
-        return {
-            "status": True,
-            "message": "Billing portal session created successfully",
-            "data": {"portal_url": portal_url}
-        }
+        return success(
+            message="Billing portal session created successfully",
+            data={"portal_url": portal_url},
+            status_code=status.HTTP_200_OK
+        )
         
     except Exception as e:
         logger.error(f"Failed to create billing portal session: {str(e)}")
@@ -113,28 +114,28 @@ async def get_subscription_status(
     try:
         stripe_customer_id = getattr(current_user, 'stripe_customer_id', None)
         if not stripe_customer_id:
-            return {
-                "status": True,
-                "message": "No subscription found",
-                "data": {
+            return success(
+                message="No subscription found",
+                data={
                     "has_subscription": False,
                     "tier": "free",
                     "subscriptions": []
-                }
-            }
+                },
+                status_code=status.HTTP_200_OK
+            )
         
         # Get active subscriptions from Stripe
         subscriptions = stripe_service.get_customer_subscriptions(stripe_customer_id)
         
-        return {
-            "status": True,
-            "message": "Subscription status retrieved successfully",
-            "data": {
+        return success(
+            message="Subscription status retrieved successfully",
+            data={
                 "has_subscription": len(subscriptions) > 0,
                 "tier": current_user.subscription_tier,
                 "subscriptions": subscriptions
-            }
-        }
+            },
+            status_code=status.HTTP_200_OK
+        )
         
     except Exception as e:
         logger.error(f"Failed to get subscription status: {str(e)}")
@@ -149,20 +150,20 @@ async def get_payment_methods(
     try:
         stripe_customer_id = getattr(current_user, 'stripe_customer_id', None)
         if not stripe_customer_id:
-            return {
-                "status": True,
-                "message": "No payment methods found",
-                "data": {"payment_methods": []}
-            }
+            return success(
+                message="No payment methods found",
+                data={"payment_methods": []},
+                status_code=status.HTTP_200_OK
+            )
         
         # Get payment methods from Stripe
         payment_methods = stripe_service.get_customer_payment_methods(stripe_customer_id)
         
-        return {
-            "status": True,
-            "message": "Payment methods retrieved successfully",
-            "data": {"payment_methods": payment_methods}
-        }
+        return success(
+            message="Payment methods retrieved successfully",
+            data={"payment_methods": payment_methods},
+            status_code=status.HTTP_200_OK
+        )
         
     except Exception as e:
         logger.error(f"Failed to get payment methods: {str(e)}")
@@ -178,20 +179,20 @@ async def get_invoices(
     try:
         stripe_customer_id = getattr(current_user, 'stripe_customer_id', None)
         if not stripe_customer_id:
-            return {
-                "status": True,
-                "message": "No invoices found",
-                "data": {"invoices": []}
-            }
+            return success(
+                message="No invoices found",
+                data={"invoices": []},
+                status_code=status.HTTP_200_OK
+            )
         
         # Get invoices from Stripe
         invoices = stripe_service.get_customer_invoices(stripe_customer_id, limit)
         
-        return {
-            "status": True,
-            "message": "Invoices retrieved successfully",
-            "data": {"invoices": invoices}
-        }
+        return success(
+            message="Invoices retrieved successfully",
+            data={"invoices": invoices},
+            status_code=status.HTTP_200_OK
+        )
         
     except Exception as e:
         logger.error(f"Failed to get invoices: {str(e)}")
@@ -221,11 +222,11 @@ async def cancel_subscription(
         
         logger.info(f"Subscription {subscription_id} cancelled for user {current_user.id}")
         
-        return {
-            "status": True,
-            "message": "Subscription cancelled successfully",
-            "data": result
-        }
+        return success(
+            message="Subscription cancelled successfully",
+            data=result,
+            status_code=status.HTTP_200_OK
+        )
         
     except Exception as e:
         logger.error(f"Failed to cancel subscription: {str(e)}")

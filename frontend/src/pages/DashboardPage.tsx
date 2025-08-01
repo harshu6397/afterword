@@ -52,10 +52,10 @@ export default function DashboardPage() {
     }
   }, [searchParams, setSearchParams]);
 
-  // Fetch user's content (only 3 most recent)
-  const { data: contents = [], isLoading: contentsLoading, refetch: refetchContents } = useQuery({
-    queryKey: ['my-contents'],
-    queryFn: () => apiClient.getMyContents({ limit: 3 }),
+  // Fetch user's content statistics
+  const { data: contentStats, isLoading: contentStatsLoading, refetch: refetchContentStats } = useQuery({
+    queryKey: ['content-stats'],
+    queryFn: () => apiClient.getContentStats(),
   });
 
   // Fetch usage stats
@@ -63,6 +63,11 @@ export default function DashboardPage() {
     queryKey: ['usage-stats'],
     queryFn: () => apiClient.getUsageStats(7), // Last 7 days
   });
+
+  // Extract data from content stats
+  const contents = contentStats?.recent_content || [];
+  const totalContentCount = contentStats?.total_count || 0;
+  const contentsLoading = contentStatsLoading;
 
   const handleDeleteContent = async (contentId: number) => {
     showConfirmation({
@@ -74,7 +79,7 @@ export default function DashboardPage() {
       onConfirm: async () => {
         try {
           await apiClient.deleteContent(contentId);
-          refetchContents();
+          refetchContentStats();
         } catch (error) {
           console.error('Failed to delete content:', error);
         }
@@ -95,87 +100,127 @@ export default function DashboardPage() {
       <div className="max-w-7xl mx-auto">
         {/* Welcome Header */}
         <div className="mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">
-            {getWelcomeMessage()}, {user?.full_name || user?.username}!
-          </h1>
-          <p className="text-gray-600 mt-1">
-            Ready to transform some YouTube videos into amazing content?
-          </p>
+          <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 text-white relative overflow-hidden">
+            <div className="absolute inset-0 bg-black opacity-10"></div>
+            <div className="relative">
+              <h1 className="text-3xl font-bold mb-2">
+                {getWelcomeMessage()}, {user?.full_name || user?.username}! 👋
+              </h1>
+              <p className="text-blue-100 text-lg">
+                Ready to transform some YouTube videos into amazing content?
+              </p>
+              <div className="mt-4 flex items-center space-x-4 text-blue-200 text-sm">
+                <span className={`px-3 py-1 rounded-full font-medium ${getSubscriptionTierColor(user?.subscription_tier || 'free')}`}>
+                  {(user?.subscription_tier || 'free').toUpperCase()} Plan
+                </span>
+                <span>{totalContentCount} content pieces created</span>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Quick Actions */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           <Link
             to="/generate"
-            className="card hover:shadow-lg transition-shadow duration-200 group cursor-pointer"
+            className="group relative bg-gradient-to-br from-blue-50 to-blue-100 hover:from-blue-100 hover:to-blue-200 rounded-xl p-6 transition-all duration-200 hover:shadow-lg border border-blue-200"
           >
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <PlusIcon className="h-8 w-8 text-blue-600 group-hover:text-blue-700" />
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-3 bg-blue-600 rounded-lg group-hover:bg-blue-700 transition-colors">
+                <PlusIcon className="h-6 w-6 text-white" />
               </div>
-              <div className="ml-4">
-                <h3 className="text-lg font-medium text-gray-900 group-hover:text-blue-700">
-                  Generate Content
-                </h3>
-                <p className="text-gray-600 text-sm">
-                  Turn YouTube videos into blogs, articles, or notes
-                </p>
-              </div>
+              <span className="text-blue-600 group-hover:text-blue-700 font-semibold text-sm">Start →</span>
             </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              Generate Content
+            </h3>
+            <p className="text-gray-600 text-sm">
+              Turn YouTube videos into blogs, articles, or notes
+            </p>
           </Link>
 
-          <div className="card">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <DocumentTextIcon className="h-8 w-8 text-green-600" />
+          <Link
+            to="/folders"
+            className="group bg-white hover:bg-gray-50 rounded-xl p-6 transition-all duration-200 hover:shadow-lg border border-gray-200"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-3 bg-green-600 rounded-lg">
+                <DocumentTextIcon className="h-6 w-6 text-white" />
               </div>
-              <div className="ml-4">
-                <h3 className="text-lg font-medium text-gray-900">My Content</h3>
-                <p className="text-gray-600 text-sm">
-                  {contents.length} piece{contents.length !== 1 ? 's' : ''} created
-                </p>
-              </div>
+              <span className="text-2xl font-bold text-green-600">{totalContentCount}</span>
             </div>
-          </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              My Content
+            </h3>
+            <p className="text-gray-600 text-sm">
+              {totalContentCount} piece{totalContentCount !== 1 ? 's' : ''} created
+            </p>
+          </Link>
 
-          <div className="card hover:shadow-lg transition-shadow duration-200 cursor-pointer" onClick={() => setShowSubscriptionModal(true)}>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="flex-shrink-0">
-                  <span className={`px-3 py-1 rounded-full text-sm font-medium ${getSubscriptionTierColor(user?.subscription_tier || 'free')}`}>
-                    {(user?.subscription_tier || 'free').toUpperCase()}
-                  </span>
-                </div>
-                <div className="ml-4">
-                  <h3 className="text-lg font-medium text-gray-900">Subscription</h3>
-                  <p className="text-gray-600 text-sm">Current plan</p>
-                </div>
+          <div 
+            className="group bg-white hover:bg-gray-50 rounded-xl p-6 transition-all duration-200 hover:shadow-lg border border-gray-200 cursor-pointer" 
+            onClick={() => setShowSubscriptionModal(true)}
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-3 bg-purple-600 rounded-lg">
+                <span className="text-white font-bold text-lg">💎</span>
               </div>
               {user?.subscription_tier === 'free' && (
-                <div className="flex-shrink-0">
-                  <span className="text-blue-600 text-sm font-medium hover:text-blue-700">
-                    Upgrade →
-                  </span>
-                </div>
+                <span className="text-blue-600 group-hover:text-blue-700 font-semibold text-sm">Upgrade →</span>
               )}
             </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              Subscription
+            </h3>
+            <p className="text-gray-600 text-sm">
+              {(user?.subscription_tier || 'free').toUpperCase()} Plan
+            </p>
           </div>
+
+          <Link
+            to="/settings?tab=billing"
+            className="group bg-white hover:bg-gray-50 rounded-xl p-6 transition-all duration-200 hover:shadow-lg border border-gray-200"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <div className="p-3 bg-yellow-600 rounded-lg">
+                <span className="text-white font-bold text-lg">📊</span>
+              </div>
+              <span className="text-yellow-600 group-hover:text-yellow-700 font-semibold text-sm">View →</span>
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              Analytics
+            </h3>
+            <p className="text-gray-600 text-sm">
+              Usage stats & billing
+            </p>
+          </Link>
         </div>
 
         {/* Charts and Analytics */}
         <DashboardCharts usageStats={usageStats} />
 
         {/* Recent Content */}
-        <div className="card">
+        <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8">
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">Recent Content</h2>
-            <Link
-              to="/generate"
-              className="btn-primary text-sm"
-            >
-              <PlusIcon className="h-4 w-4 mr-1" />
-              Create New
-            </Link>
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900">Recent Content</h2>
+              <p className="text-gray-600 mt-1">Your latest content generations</p>
+            </div>
+            <div className="flex space-x-3">
+              <Link
+                to="/folders"
+                className="btn-secondary text-sm"
+              >
+                View All
+              </Link>
+              <Link
+                to="/generate"
+                className="btn-primary text-sm"
+              >
+                <PlusIcon className="h-4 w-4 mr-1" />
+                Create New
+              </Link>
+            </div>
           </div>
 
           {contentsLoading ? (
@@ -189,74 +234,87 @@ export default function DashboardPage() {
               ))}
             </div>
           ) : contents.length === 0 ? (
-            <div className="text-center py-12">
-              <DocumentTextIcon className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No content yet</h3>
-              <p className="text-gray-600 mb-6">
-                Get started by generating your first piece of content from a YouTube video.
+            <div className="text-center py-16">
+              <div className="bg-gradient-to-br from-blue-50 to-purple-50 rounded-full p-6 w-24 h-24 mx-auto mb-6 flex items-center justify-center">
+                <DocumentTextIcon className="h-12 w-12 text-blue-600" />
+              </div>
+              <h3 className="text-2xl font-bold text-gray-900 mb-3">Ready to get started?</h3>
+              <p className="text-gray-600 mb-8 max-w-md mx-auto text-lg">
+                Transform your first YouTube video into amazing content. It only takes a few seconds!
               </p>
-              <Link to="/generate" className="btn-primary">
-                Generate Your First Content
-              </Link>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                <Link to="/generate" className="btn-primary text-lg px-8 py-3">
+                  <PlusIcon className="h-5 w-5 mr-2" />
+                  Generate Your First Content
+                </Link>
+                <Link to="/folders" className="btn-secondary text-lg px-8 py-3">
+                  Browse Examples
+                </Link>
+              </div>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {contents.map((content) => (
                 <div
                   key={content.id}
-                  className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
+                  className="group bg-white border border-gray-200 rounded-xl p-6 hover:shadow-lg hover:border-blue-300 transition-all duration-200"
                 >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center space-x-2 mb-2">
-                        <span
-                          className={`px-2 py-1 text-xs rounded-full ${getContentTypeColor(
-                            content.content_type
-                          )}`}
-                        >
-                          {getContentTypeLabel(content.content_type)}
-                        </span>
-                        <span
-                          className={`px-2 py-1 text-xs rounded-full ${getStatusColor(
-                            content.status
-                          )}`}
-                        >
-                          {content.status.charAt(0).toUpperCase() + content.status.slice(1)}
-                        </span>
-                      </div>
-                      <h3 className="text-lg font-medium text-gray-900 mb-1 truncate">
-                        {content.title}
-                      </h3>
-                      <div className="flex items-center text-sm text-gray-500 space-x-4">
-                        <div className="flex items-center">
-                          <ClockIcon className="h-4 w-4 mr-1" />
-                          {formatRelativeTime(content.created_at)}
-                        </div>
-                        {content.word_count && (
-                          <div>{formatWordCount(content.word_count)} words</div>
-                        )}
-                        {content.processing_time && (
-                          <div>{formatProcessingTime(content.processing_time)} processing</div>
-                        )}
-                      </div>
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-center space-x-2">
+                      <span
+                        className={`px-3 py-1 text-xs font-medium rounded-full ${getContentTypeColor(
+                          content.content_type
+                        )}`}
+                      >
+                        {getContentTypeLabel(content.content_type)}
+                      </span>
+                      <span
+                        className={`px-3 py-1 text-xs font-medium rounded-full ${getStatusColor(
+                          content.status
+                        )}`}
+                      >
+                        {content.status.charAt(0).toUpperCase() + content.status.slice(1)}
+                      </span>
                     </div>
-                    <div className="flex items-center space-x-2 ml-4">
+                    <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       <Link
                         to={`/content/${content.id}`}
-                        className="p-2 text-gray-400 hover:text-gray-600"
+                        className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
                         title="View content"
                       >
                         <EyeIcon className="h-4 w-4" />
                       </Link>
                       <button
                         onClick={() => handleDeleteContent(content.id)}
-                        className="p-2 text-gray-400 hover:text-red-600"
+                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                         title="Delete content"
                       >
                         <TrashIcon className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
+                  
+                  <Link to={`/content/${content.id}`} className="block">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-3 line-clamp-2 group-hover:text-blue-600 transition-colors">
+                      {content.title}
+                    </h3>
+                    
+                    <div className="flex items-center justify-between text-sm text-gray-500">
+                      <div className="flex items-center">
+                        <ClockIcon className="h-4 w-4 mr-1" />
+                        {formatRelativeTime(content.created_at)}
+                      </div>
+                      {content.word_count && (
+                        <div className="font-medium">{formatWordCount(content.word_count)} words</div>
+                      )}
+                    </div>
+                    
+                    {content.processing_time && (
+                      <div className="text-xs text-gray-400 mt-2">
+                        {formatProcessingTime(content.processing_time)} processing
+                      </div>
+                    )}
+                  </Link>
                 </div>
               ))}
             </div>

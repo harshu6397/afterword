@@ -14,7 +14,6 @@ from constants import success_messages, app_constants
 router = APIRouter()
 
 @router.post("/register", 
-             response_model=Token, 
              status_code=status.HTTP_201_CREATED,
              tags=[app_constants.TAGS.get("auth", "Authentication")],
              summary="Register a new user")
@@ -29,10 +28,13 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
     - **bio**: Optional user bio
     """
     result = auth_controller.register(db, user_data)
-    return result
+    return success(
+        message="User registered successfully",
+        data=result,
+        status_code=status.HTTP_201_CREATED
+    )
 
 @router.post("/login", 
-             response_model=Token,
              tags=[app_constants.TAGS.get("auth", "Authentication")],
              summary="Login user")
 def login(login_data: UserLogin, db: Session = Depends(get_db)):
@@ -45,9 +47,11 @@ def login(login_data: UserLogin, db: Session = Depends(get_db)):
     Returns access token and refresh token
     """
     result = auth_controller.login(db, login_data)
-
-    print('Login result:', result)
-    return result
+    return success(
+        message="Login successful",
+        data=result,
+        status_code=status.HTTP_200_OK
+    )
 
 @router.post("/refresh", 
              tags=[app_constants.TAGS.get("auth", "Authentication")],
@@ -75,7 +79,11 @@ def verify_email(verification_data: EmailVerification, db: Session = Depends(get
     - **token**: Email verification token
     """
     result = auth_controller.verify_email(db, verification_data.token)
-    return result
+    return success(
+        message="Email verified successfully",
+        data=result,
+        status_code=status.HTTP_200_OK
+    )
 
 @router.post("/request-password-reset",
              tags=[app_constants.TAGS.get("auth", "Authentication")],
@@ -130,7 +138,6 @@ def get_profile(
     )
 
 @router.put("/profile", 
-            response_model=UserResponse,
             tags=[app_constants.TAGS.get("auth", "Authentication")],
             summary="Update user profile")
 def update_profile(
@@ -155,7 +162,6 @@ def update_profile(
     )
 
 @router.get("/me", 
-            response_model=UserResponse,
             tags=[app_constants.TAGS.get("auth", "Authentication")],
             summary="Get current user info")
 def get_current_user_info(current_user = Depends(get_current_user)):
@@ -164,7 +170,27 @@ def get_current_user_info(current_user = Depends(get_current_user)):
     
     Requires authentication token
     """
-    return current_user
+    # Serialize the user data
+    user_data = {
+        "id": current_user.id,
+        "email": current_user.email,
+        "username": current_user.username,
+        "full_name": current_user.full_name,
+        "is_active": current_user.is_active,
+        "is_verified": current_user.is_verified,
+        "role": current_user.role.value,
+        "subscription_tier": current_user.subscription_tier.value,
+        "created_at": current_user.created_at,
+        "updated_at": current_user.updated_at,
+        "last_login": current_user.last_login,
+        "avatar_url": current_user.avatar_url,
+        "bio": current_user.bio
+    }
+    return success(
+        message="User information retrieved successfully",
+        data=user_data,
+        status_code=status.HTTP_200_OK
+    )
 
 @router.post("/change-password",
             tags=[app_constants.TAGS.get("auth", "Authentication")],

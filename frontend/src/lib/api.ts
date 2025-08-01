@@ -116,15 +116,15 @@ class ApiClient {
 
   // Authentication Methods
   async login(data: LoginRequest): Promise<AuthResponse> {
-    const response = await this.client.post<AuthResponse>('/v1/login', data);
-    const authData = response.data;
+    const response = await this.client.post<ApiResponse<AuthResponse>>('/v1/login', data);
+    const authData = response.data.data!;
     this.saveTokens(authData.access_token, authData.refresh_token);
     return authData;
   }
 
   async register(data: RegisterRequest): Promise<AuthResponse> {
-    const response = await this.client.post<AuthResponse>('/v1/register', data);
-    const authData = response.data;
+    const response = await this.client.post<ApiResponse<AuthResponse>>('/v1/register', data);
+    const authData = response.data.data!;
     this.saveTokens(authData.access_token, authData.refresh_token);
     return authData;
   }
@@ -161,8 +161,8 @@ class ApiClient {
   }
 
   async getCurrentUser(): Promise<User> {
-    const response = await this.client.get<User>('/v1/me');
-    return response.data;
+    const response = await this.client.get<ApiResponse<User>>('/v1/me');
+    return response.data.data!;
   }
 
   async getUserProfile(): Promise<User> {
@@ -297,20 +297,20 @@ class ApiClient {
   }
 
   async getMyContents(params?: PaginationParams): Promise<ContentListItem[]> {
-    const response = await this.client.get<ContentListItem[]>('/v1/my-contents', {
+    const response = await this.client.get<ApiResponse<ContentListItem[]>>('/v1/my-contents', {
       params,
     });
-    return response.data;
+    return response.data.data!;
   }
 
   async getContentById(contentId: number): Promise<Content> {
-    const response = await this.client.get<Content>(`/v1/my-contents/${contentId}`);
-    return response.data;
+    const response = await this.client.get<ApiResponse<Content>>(`/v1/my-contents/${contentId}`);
+    return response.data.data!;
   }
 
   async getContent(contentId: number): Promise<Content> {
-    const response = await this.client.get<Content>(`/v1/my-contents/${contentId}`);
-    return response.data;
+    const response = await this.client.get<ApiResponse<Content>>(`/v1/my-contents/${contentId}`);
+    return response.data.data!;
   }
 
   async updateContent(contentId: number, data: { generated_content: string }): Promise<Content> {
@@ -372,22 +372,22 @@ class ApiClient {
 
   // Folder Management
   async getFolders(params?: PaginationParams): Promise<FolderListItem[]> {
-    const response = await this.client.get<FolderListItem[]>('/v1/folders', {
+    const response = await this.client.get<ApiResponse<FolderListItem[]>>('/v1/folders', {
       params,
     });
-    return response.data;
+    return response.data.data!;
   }
 
   async getFolderContents(folderId: number, params?: PaginationParams): Promise<FolderDetail> {
-    const response = await this.client.get<FolderDetail>(`/v1/folders/${folderId}`, {
+    const response = await this.client.get<ApiResponse<FolderDetail>>(`/v1/folders/${folderId}`, {
       params,
     });
-    return response.data;
+    return response.data.data!;
   }
 
   async generateNewVersionInFolder(folderId: number, data: GenerateVersionRequest): Promise<Content> {
-    const response = await this.client.post<Content>(`/v1/folders/${folderId}/generate`, data);
-    return response.data;
+    const response = await this.client.post<ApiResponse<Content>>(`/v1/folders/${folderId}/generate`, data);
+    return response.data.data!;
   }
 
   async generateContentInFolder(data: ContentGenerationRequest): Promise<ContentResponse> {
@@ -406,6 +406,17 @@ class ApiClient {
     return response.data.data!;
   }
 
+  async getContentStats(): Promise<{
+    total_count: number;
+    recent_content: ContentListItem[];
+  }> {
+    const response = await this.client.get<ApiResponse<{
+      total_count: number;
+      recent_content: ContentListItem[];
+    }>>('/v1/stats');
+    return response.data.data!;
+  }
+
   // Share Link Methods
   async createShareLink(data: {
     content_id: number;
@@ -415,13 +426,13 @@ class ApiClient {
     max_views?: number;
     allow_download?: boolean;
   }): Promise<any> {
-    const response = await this.client.post<any>('/v1/create-share-link', data);
-    return response.data;
+    const response = await this.client.post<ApiResponse<any>>('/v1/create-share-link', data);
+    return response.data.data!;
   }
 
   async getMyShareLinks(params?: { skip?: number; limit?: number }): Promise<any[]> {
-    const response = await this.client.get<any[]>('/v1/my-share-links', { params });
-    return response.data;
+    const response = await this.client.get<ApiResponse<any[]>>('/v1/my-share-links', { params });
+    return response.data.data!;
   }
 
   async updateShareLink(shareId: number, data: {
@@ -430,23 +441,23 @@ class ApiClient {
     max_views?: number;
     allow_download?: boolean;
   }): Promise<any> {
-    const response = await this.client.put<any>(`/v1/share-links/${shareId}`, data);
-    return response.data;
+    const response = await this.client.put<ApiResponse<any>>(`/v1/share-links/${shareId}`, data);
+    return response.data.data!;
   }
 
   async deleteShareLink(shareId: number): Promise<any> {
-    const response = await this.client.delete<any>(`/v1/share-links/${shareId}`);
-    return response.data;
+    const response = await this.client.delete<ApiResponse<any>>(`/v1/share-links/${shareId}`);
+    return response.data.data!;
   }
 
   async getSharedContent(shareToken: string): Promise<any> {
-    const response = await this.client.get<any>(`/v1/shared/${shareToken}`);
-    return response.data;
+    const response = await this.client.get<ApiResponse<any>>(`/v1/shared/${shareToken}`);
+    return response.data.data!;
   }
 
   async accessProtectedContent(shareToken: string, password: string): Promise<any> {
-    const response = await this.client.post<any>(`/v1/shared/${shareToken}/access`, { password });
-    return response.data;
+    const response = await this.client.post<ApiResponse<any>>(`/v1/shared/${shareToken}/access`, { password });
+    return response.data.data!;
   }
 
   // Utility methods

@@ -9,12 +9,12 @@ from database.models import User
 from api.services.subscription_limit_service import subscription_limit_service
 from api.services.rate_limit_service import rate_limit_service
 from api.schemas.folder_schemas import FolderListItem, FolderDetail, GenerateVersionRequest
+from api.handlers.response_handler import success
 from constants import app_constants
 
 router = APIRouter()
 
 @router.get("/folders", 
-            response_model=List[FolderListItem],
             tags=[app_constants.TAGS["content"]], 
             summary="Get User's Content Folders")
 def get_user_folders(
@@ -38,7 +38,11 @@ def get_user_folders(
             skip=skip,
             limit=limit
         )
-        return folders
+        return success(
+            message="Folders retrieved successfully",
+            data=folders,
+            status_code=status.HTTP_200_OK
+        )
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -46,7 +50,6 @@ def get_user_folders(
         )
 
 @router.get("/folders/{folder_id}", 
-            response_model=FolderDetail,
             tags=[app_constants.TAGS["content"]], 
             summary="Get Folder Contents")
 def get_folder_contents(
@@ -73,7 +76,11 @@ def get_folder_contents(
             skip=skip,
             limit=limit
         )
-        return folder_data
+        return success(
+            message="Folder contents retrieved successfully",
+            data=folder_data,
+            status_code=status.HTTP_200_OK
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -165,7 +172,11 @@ def generate_new_version_in_folder(
                 format_type=request.format
             )
         
-        return result
+        return success(
+            message="Content generated successfully",
+            data=result,
+            status_code=status.HTTP_201_CREATED
+        )
         
     except ValueError as e:
         raise HTTPException(

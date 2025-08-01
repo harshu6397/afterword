@@ -11,6 +11,31 @@ import asyncio
 
 class AuthController:
     
+    def _serialize_user(self, user, db: Session = None):
+        """Helper method to serialize user data consistently"""
+        user_data = {
+            "id": user.id,
+            "email": user.email,
+            "username": user.username,
+            "full_name": user.full_name,
+            "is_active": user.is_active,
+            "is_verified": user.is_verified,
+            "role": user.role.value,
+            "subscription_tier": user.subscription_tier.value,
+            "created_at": user.created_at,
+            "updated_at": user.updated_at,
+            "last_login": user.last_login,
+            "avatar_url": user.avatar_url,
+            "bio": user.bio
+        }
+        
+        # Add stats if db session is provided
+        if db:
+            stats = user_service.get_user_stats(db, user.id)
+            user_data["contents_count"] = stats.get("contents_count", 0)
+        
+        return user_data
+    
     def register(self, db: Session, user_data: UserCreate):
         """Register a new user"""
         try:
@@ -45,7 +70,7 @@ class AuthController:
                 "refresh_token": refresh_token,
                 "token_type": "bearer",
                 "expires_in": config.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-                "user": user
+                "user": self._serialize_user(user, db)
             }
             
         except ValueError as e:
@@ -85,7 +110,7 @@ class AuthController:
             "refresh_token": refresh_token,
             "token_type": "bearer",
             "expires_in": config.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-            "user": user
+            "user": self._serialize_user(user, db)
         }
     
     def refresh_token(self, db: Session, refresh_token: str):
@@ -187,7 +212,12 @@ class AuthController:
         """Update user profile"""
         try:
             user = user_service.update_user(db, user_id, update_data)
-            return user
+            
+            # Get user stats for consistency with get_profile
+            stats = user_service.get_user_stats(db, user_id)
+            
+            # Return serialized user data
+            return self._serialize_user(user, db)
         except ValueError as e:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -211,25 +241,8 @@ class AuthController:
         
         stats = user_service.get_user_stats(db, user_id)
         
-        # Return user data with additional profile fields
-        profile_data = {
-            "id": user.id,
-            "email": user.email,
-            "username": user.username,
-            "full_name": user.full_name,
-            "is_active": user.is_active,
-            "is_verified": user.is_verified,
-            "role": user.role.value,
-            "subscription_tier": user.subscription_tier.value,
-            "created_at": user.created_at,
-            "updated_at": user.updated_at,
-            "last_login": user.last_login,
-            "avatar_url": user.avatar_url,
-            "bio": user.bio,
-            "contents_count": stats.get("contents_count", 0)
-        }
-        
-        return profile_data
+        # Return serialized user data with stats
+        return self._serialize_user(user, db)
     
     def delete_account(self, db: Session, user_id: int):
         """Delete user account (soft delete)"""

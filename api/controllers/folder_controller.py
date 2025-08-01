@@ -56,7 +56,19 @@ class FolderController:
                 ContentFolder.is_deleted == False
             ).order_by(ContentFolder.last_generated_at.desc()).offset(skip).limit(limit).all()
             
-            return folders
+            # Serialize the folders
+            return [
+                {
+                    "id": folder.id,
+                    "folder_name": folder.folder_name,
+                    "content_type": folder.content_type,
+                    "video_title": folder.video_title,
+                    "total_versions": folder.total_versions,
+                    "last_generated_at": folder.last_generated_at,
+                    "created_at": folder.created_at
+                }
+                for folder in folders
+            ]
             
         except Exception as e:
             logger.error(f"Error getting user folders: {e}")
@@ -84,8 +96,28 @@ class FolderController:
             ).order_by(Content.version_number.desc()).offset(skip).limit(limit).all()
             
             return {
-                "folder": folder,
-                "contents": contents,
+                "folder": {
+                    "id": folder.id,
+                    "folder_name": folder.folder_name,
+                    "content_type": folder.content_type,
+                    "video_title": folder.video_title,
+                    "total_versions": folder.total_versions,
+                    "last_generated_at": folder.last_generated_at,
+                    "created_at": folder.created_at
+                },
+                "contents": [
+                    {
+                        "id": content.id,
+                        "title": content.title,
+                        "content_type": content.content_type.value,
+                        "status": content.status.value,
+                        "is_public": content.is_public,
+                        "word_count": content.word_count,
+                        "created_at": content.created_at,
+                        "processing_time": content.processing_time
+                    }
+                    for content in contents
+                ],
                 "total_versions": folder.total_versions
             }
             

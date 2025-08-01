@@ -8,6 +8,7 @@ from api.schemas.content_schemas import (
     ContentGenerationRequest, EditContentRequest, ContentUpdateRequest, ContentResponse, 
     ContentListItem, ContentDetail
 )
+from typing import Dict, Any
 from core.dependencies import get_current_verified_user
 from database.models import User
 from constants import success_messages, app_constants
@@ -136,7 +137,6 @@ def edit_content(
         )
 
 @router.get("/my-contents", 
-            response_model=List[ContentListItem],
             tags=[app_constants.TAGS["content"]], 
             summary="Get User's Content List")
 def get_my_contents(
@@ -160,7 +160,11 @@ def get_my_contents(
             skip=skip,
             limit=limit
         )
-        return contents
+        return success(
+            message="Contents retrieved successfully",
+            data=contents,
+            status_code=status.HTTP_200_OK
+        )
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -168,7 +172,6 @@ def get_my_contents(
         )
 
 @router.get("/my-contents/{content_id}", 
-            response_model=ContentDetail,
             tags=[app_constants.TAGS["content"]], 
             summary="Get Specific Content")
 def get_content_by_id(
@@ -189,7 +192,11 @@ def get_content_by_id(
             user_id=current_user.id,
             content_id=content_id
         )
-        return content
+        return success(
+            message="Content retrieved successfully",
+            data=content,
+            status_code=status.HTTP_200_OK
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -202,7 +209,6 @@ def get_content_by_id(
         )
 
 @router.put("/my-contents/{content_id}", 
-            response_model=ContentDetail,
             tags=[app_constants.TAGS["content"]], 
             summary="Update Content")
 def update_content(
@@ -226,12 +232,11 @@ def update_content(
             content_id=content_id,
             generated_content=params.generated_content
         )
-        # return success(
-        #     message="Content updated successfully",
-        #     data=content,
-        #     status_code=status.HTTP_200_OK
-        # )
-        return content
+        return success(
+            message="Content updated successfully",
+            data=content,
+            status_code=status.HTTP_200_OK
+        )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -542,4 +547,29 @@ def get_usage_stats(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to retrieve usage statistics: {str(e)}"
+        )
+
+@router.get("/stats", 
+            tags=[app_constants.TAGS["content"]], 
+            summary="Get User Content Statistics")
+def get_content_stats(
+    current_user: User = Depends(get_current_verified_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Get user's content statistics including total count and recent content
+    
+    Requires authentication and email verification
+    """
+    try:
+        stats = content_controller.get_user_content_stats(db, current_user.id)
+        return success(
+            message="Content statistics retrieved successfully",
+            data=stats,
+            status_code=status.HTTP_200_OK
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to retrieve content statistics: {str(e)}"
         )
