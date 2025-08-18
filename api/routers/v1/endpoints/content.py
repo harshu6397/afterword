@@ -18,7 +18,6 @@ from api.services.subscription_limit_service import subscription_limit_service
 router = APIRouter()
 
 @router.post("/generate-content", 
-             response_model=ContentResponse,
              tags=[app_constants.TAGS["content"]], 
              summary="Generate Content from YouTube URL")
 @limiter.limit("10/minute")  # Basic rate limit

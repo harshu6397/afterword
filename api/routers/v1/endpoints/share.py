@@ -17,7 +17,6 @@ from constants import app_constants
 router = APIRouter()
 
 @router.post("/create-share-link", 
-             response_model=ShareLinkResponse,
              tags=[app_constants.TAGS["content"]], 
              summary="Create Share Link")
 def create_share_link(

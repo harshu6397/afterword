@@ -238,13 +238,57 @@ export function getErrorMessage(error: any): string {
   return 'An unexpected error occurred';
 }
 
-// Copy to clipboard utility
+// Copy to clipboard utility with fallback
 export async function copyToClipboard(text: string): Promise<boolean> {
+  console.log('Attempting to copy to clipboard:', text);
+  console.log('Secure context:', window.isSecureContext);
+  console.log('Clipboard available:', !!navigator.clipboard);
+  
   try {
-    await navigator.clipboard.writeText(text);
-    return true;
+    // Try modern clipboard API first
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      console.log('Successfully copied using modern clipboard API');
+      return true;
+    } else {
+      console.log('Modern clipboard API not available, using fallback');
+      // Fallback for non-secure contexts or older browsers
+      return copyToClipboardFallback(text);
+    }
   } catch (error) {
-    console.error('Failed to copy to clipboard:', error);
+    console.error('Modern clipboard API failed:', error);
+    // Try fallback method
+    console.log('Trying fallback method');
+    return copyToClipboardFallback(text);
+  }
+}
+
+// Fallback clipboard method using document.execCommand
+function copyToClipboardFallback(text: string): boolean {
+  try {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    
+    // Make the textarea invisible but still interactable
+    textArea.style.position = 'fixed';
+    textArea.style.left = '-999999px';
+    textArea.style.top = '-999999px';
+    textArea.style.opacity = '0';
+    textArea.style.pointerEvents = 'none';
+    textArea.style.zIndex = '-1';
+    
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    textArea.setSelectionRange(0, 99999); // For mobile devices
+    
+    const result = document.execCommand('copy');
+    document.body.removeChild(textArea);
+    
+    console.log('Fallback clipboard result:', result);
+    return result;
+  } catch (error) {
+    console.error('Fallback clipboard method failed:', error);
     return false;
   }
 }

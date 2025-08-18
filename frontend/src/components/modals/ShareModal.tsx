@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../lib/api';
+import { copyToClipboard } from '../../utils/helpers';
 import toast from 'react-hot-toast';
 
 interface ShareModalProps {
@@ -71,11 +72,21 @@ export function ShareModal({ isOpen, onClose, contentId, contentTitle }: ShareMo
     });
   };
 
-  const copyToClipboard = async () => {
+  const copyToClipboardHandler = async () => {
     try {
-      await navigator.clipboard.writeText(shareUrl);
-      toast.success('Link copied to clipboard!');
+      // Ensure we have the full URL
+      const fullUrl = shareUrl.startsWith('http') 
+        ? shareUrl 
+        : `${window.location.origin}${shareUrl}`;
+      
+      const success = await copyToClipboard(fullUrl);
+      if (success) {
+        toast.success('Link copied to clipboard!');
+      } else {
+        toast.error('Failed to copy link');
+      }
     } catch (error) {
+      console.error('Copy to clipboard error:', error);
       toast.error('Failed to copy link');
     }
   };
@@ -163,7 +174,7 @@ export function ShareModal({ isOpen, onClose, contentId, contentTitle }: ShareMo
                             className="flex-1 text-sm bg-white border border-gray-300 rounded px-3 py-2"
                           />
                           <button
-                            onClick={copyToClipboard}
+                            onClick={copyToClipboardHandler}
                             className="btn-primary text-sm px-3 py-2"
                           >
                             Copy

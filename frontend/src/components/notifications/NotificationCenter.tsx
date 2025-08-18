@@ -66,13 +66,13 @@ export const NotificationCenter: React.FC = () => {
                         Mark All Read
                       </button>
                     )}
-                    <button
+                    {/* <button
                       onClick={() => setShowSettings(!showSettings)}
                       className="p-1 text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 rounded"
                       title="Notification settings"
                     >
                       <Cog6ToothIcon className="h-5 w-5" />
-                    </button>
+                    </button> */}
                   </div>
                 </div>
                 

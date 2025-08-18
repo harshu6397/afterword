@@ -13,7 +13,7 @@ import { AppLayout } from '../components/layout/AppLayout';
 import { ConfirmationModal } from '../components/modals/ConfirmationModal';
 import { useConfirmation } from '../hooks/useConfirmation';
 import { apiClient } from '../lib/api';
-import { formatRelativeTime, formatExpirationTime, getErrorMessage } from '../utils/helpers';
+import { formatRelativeTime, formatExpirationTime, getErrorMessage, copyToClipboard } from '../utils/helpers';
 import toast from 'react-hot-toast';
 
 interface ShareLink {
@@ -81,12 +81,17 @@ export default function SharedLinksPage() {
     });
   };
 
-  const copyToClipboard = async (shareUrl: string) => {
+  const copyToClipboardHandler = async (shareUrl: string) => {
     try {
       const fullUrl = `${window.location.origin}${shareUrl}`;
-      await navigator.clipboard.writeText(fullUrl);
-      toast.success('Link copied to clipboard!');
+      const success = await copyToClipboard(fullUrl);
+      if (success) {
+        toast.success('Link copied to clipboard!');
+      } else {
+        toast.error('Failed to copy link');
+      }
     } catch (error) {
+      console.error('Copy to clipboard error:', error);
       toast.error('Failed to copy link');
     }
   };
@@ -270,7 +275,7 @@ export default function SharedLinksPage() {
                           </div>
                         </div>
                         <button
-                          onClick={() => copyToClipboard(link.share_url)}
+                          onClick={() => copyToClipboardHandler(link.share_url)}
                           className="btn-secondary text-xs sm:text-sm px-3 py-2 flex-shrink-0 w-full sm:w-auto"
                           disabled={isInactive}
                         >
