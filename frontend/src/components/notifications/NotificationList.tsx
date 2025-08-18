@@ -120,7 +120,10 @@ export const NotificationList: React.FC<NotificationListProps> = ({
   }
 
   return (
-    <div className={clsx('divide-y divide-gray-100', compact ? 'max-h-80 overflow-y-auto' : '')}>
+    <div className={clsx(
+      'divide-y divide-gray-100 overflow-hidden', 
+      compact ? 'max-h-80 overflow-y-auto' : ''
+    )}>
       {notifications.slice(0, compact ? 10 : undefined).map((notification) => (
         <div
           key={notification.id}
@@ -130,7 +133,7 @@ export const NotificationList: React.FC<NotificationListProps> = ({
             !notification.is_read && 'bg-blue-50 border-l-4 border-blue-500'
           )}
         >
-          <div className="flex items-start space-x-3">
+          <div className="flex items-start space-x-3 min-w-0 w-full">
             <div className="flex-shrink-0 mt-0.5">
               {notification.icon_url ? (
                 <img
@@ -143,9 +146,9 @@ export const NotificationList: React.FC<NotificationListProps> = ({
               )}
             </div>
             
-            <div className="flex-1 min-w-0">
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
+            <div className="flex-1 min-w-0 overflow-hidden">
+              <div className="flex items-start justify-between min-w-0">
+                <div className="flex-1 min-w-0 pr-2">
                   <p className={clsx(
                     'text-sm font-medium truncate',
                     notification.is_read ? 'text-gray-900' : 'text-gray-900 font-semibold'
@@ -153,9 +156,9 @@ export const NotificationList: React.FC<NotificationListProps> = ({
                     {notification.title || getNotificationTitle(notification.type)}
                   </p>
                   <p className={clsx(
-                    'mt-1 text-sm truncate',
+                    'mt-1 text-sm break-words',
                     notification.is_read ? 'text-gray-500' : 'text-gray-700'
-                  )}>
+                  )} style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}>
                     {notification.body}
                   </p>
                 </div>

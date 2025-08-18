@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   HomeIcon,
@@ -10,11 +10,9 @@ import {
   Bars3Icon,
   XMarkIcon,
   ArrowRightOnRectangleIcon,
-  CreditCardIcon,
-  ChevronRightIcon,
+  ChevronDownIcon,
 } from '@heroicons/react/24/outline';
 import { useAuth } from '../../contexts/AuthContext';
-import { getSubscriptionTierColor } from '../../utils/helpers';
 import { SubscriptionModal } from '../modals/SubscriptionModal';
 import { NotificationCenter } from '../notifications/NotificationCenter';
 
@@ -34,14 +32,31 @@ const navigation = [
 export function AppLayout({ children }: AppLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const handleLogout = async () => {
     await logout();
     navigate('/login');
+    setProfileDropdownOpen(false);
   };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setProfileDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -94,81 +109,78 @@ export function AppLayout({ children }: AppLayoutProps) {
                 
                 {/* Mobile User Section */}
                 <div className="mt-auto">
-                  {/* Mobile Subscription Banner */}
-                  {user?.subscription_tier === 'free' && (
+                  {/* Beautiful Mobile Premium Banner */}
+                  {user?.subscription_tier === 'free' ? (
                     <div className="mb-4">
-                      <button 
-                        onClick={() => {
-                          setSubscriptionModalOpen(true);
-                          setSidebarOpen(false);
-                        }}
-                        className="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white p-3 rounded-lg text-sm hover:from-blue-600 hover:to-purple-700 transition-all duration-200"
-                      >
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-2">
-                            <CreditCardIcon className="h-4 w-4" />
-                            <span className="font-medium">Upgrade to Pro</span>
+                      <div className="bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 text-white p-4 rounded-xl shadow-xl relative overflow-hidden group">
+                        {/* Decorative crown with sparkles */}
+                        <div className="absolute -top-1 -right-1 opacity-30">
+                          <svg className="w-8 h-8 text-yellow-300" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M5 16L3 12l5.5 3L12 7l3.5 8L21 12l-2 4H5z"/>
+                            <path d="M5 18h14v2H5z"/>
+                          </svg>
+                        </div>
+                        
+                        {/* Sparkle decorations */}
+                        <div className="absolute top-2 left-2 opacity-60">
+                          <svg className="w-3 h-3 text-yellow-200 animate-pulse" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2l2.09 6.26L20 10l-5.91 1.74L12 18l-2.09-6.26L4 10l5.91-1.74L12 2z"/>
+                          </svg>
+                        </div>
+                        
+                        <div className="relative z-10">
+                          <div className="flex items-center space-x-2 mb-2">
+                            <svg className="w-5 h-5 text-yellow-300" fill="currentColor" viewBox="0 0 24 24">
+                              <path d="M5 16L3 12l5.5 3L12 7l3.5 8L21 12l-2 4H5z"/>
+                              <path d="M5 18h14v2H5z"/>
+                            </svg>
+                            <h3 className="font-bold text-lg">Get Premium</h3>
                           </div>
-                          <ChevronRightIcon className="h-4 w-4" />
-                        </div>
-                        <div className="text-xs text-blue-100 mt-1">
-                          Unlock unlimited content generation
-                        </div>
-                      </button>
-                    </div>
-                  )}
-                  
-                  {/* Mobile User Profile */}
-                  <div className="border-t border-gray-200 pt-4">
-                    <Link 
-                      to="/profile"
-                      onClick={() => setSidebarOpen(false)}
-                      className="flex items-center gap-x-4 p-2 text-sm font-semibold leading-6 text-gray-900 hover:bg-gray-50 transition-colors rounded-md"
-                    >
-                      {user?.avatar_url ? (
-                        <img
-                          src={user.avatar_url}
-                          alt={user.full_name || user.username}
-                          className="h-8 w-8 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="h-8 w-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-                          <span className="text-white text-sm font-bold">
-                            {(user?.full_name || user?.username || 'U').charAt(0).toUpperCase()}
-                          </span>
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-gray-900 truncate">
-                          {user?.full_name || user?.username}
-                        </div>
-                        <div className="flex items-center space-x-2 mt-1">
-                          <span
-                            className={`px-2 py-0.5 text-xs rounded-full font-medium ${getSubscriptionTierColor(
-                              user?.subscription_tier || 'free'
-                            )}`}
+                          
+                          <p className="text-sm text-purple-100 mb-3">
+                            Unlock unlimited AI features & priority support!
+                          </p>
+                          
+                          <button 
+                            onClick={() => {
+                              setSubscriptionModalOpen(true);
+                              setSidebarOpen(false);
+                            }}
+                            className="w-full bg-white text-purple-600 font-bold py-2.5 px-3 rounded-lg hover:bg-purple-50 transition-all duration-200 flex items-center justify-center space-x-2"
                           >
-                            {(user?.subscription_tier || 'free').charAt(0).toUpperCase() + (user?.subscription_tier || 'free').slice(1)}
-                          </span>
-                          {user?.is_verified ? (
-                            <span className="text-green-500 text-xs">✓</span>
-                          ) : (
-                            <span className="text-yellow-500 text-xs">⚠</span>
-                          )}
+                            <span>Get Premium</span>
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd"/>
+                            </svg>
+                          </button>
                         </div>
                       </div>
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          handleLogout();
-                        }}
-                        className="text-gray-400 hover:text-gray-600 p-1"
-                        title="Logout"
-                      >
-                        <ArrowRightOnRectangleIcon className="h-4 w-4" />
-                      </button>
-                    </Link>
-                  </div>
+                    </div>
+                  ) : (
+                    <div className="mb-4">
+                      <div className="bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 text-white p-3 rounded-xl shadow-lg border border-emerald-400/30">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-2">
+                            <div className="bg-white/20 p-1.5 rounded-lg">
+                              <svg className="w-4 h-4 text-yellow-300" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M5 16L3 12l5.5 3L12 7l3.5 8L21 12l-2 4H5z"/>
+                                <path d="M5 18h14v2H5z"/>
+                              </svg>
+                            </div>
+                            <div>
+                              <h3 className="font-bold text-sm">Premium</h3>
+                              <p className="text-xs text-emerald-100 capitalize">
+                                {user?.subscription_tier}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="bg-white/20 px-2 py-0.5 rounded-full">
+                            <span className="text-xs font-medium">Active</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </nav>
             </div>
@@ -209,77 +221,99 @@ export function AppLayout({ children }: AppLayoutProps) {
                 </ul>
               </li>
               <li className="-mx-6 mt-auto">
-                {/* Subscription Banner */}
-                {user?.subscription_tier === 'free' && (
+                {/* Beautiful Premium Banner */}
+                {user?.subscription_tier === 'free' ? (
                   <div className="mx-4 mb-4">
-                    <button 
-                      onClick={() => setSubscriptionModalOpen(true)}
-                      className="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white p-3 rounded-lg text-sm hover:from-blue-600 hover:to-purple-700 transition-all duration-200"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-2">
-                          <CreditCardIcon className="h-4 w-4" />
-                          <span className="font-medium">Upgrade to Pro</span>
+                    <div className="bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 text-white p-5 rounded-2xl shadow-xl relative overflow-hidden group hover:shadow-2xl transition-all duration-300">
+                      {/* Animated background elements */}
+                      <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                      
+                      {/* Decorative crown with sparkles */}
+                      <div className="absolute -top-2 -right-2 opacity-30">
+                        <svg className="w-12 h-12 text-yellow-300" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M5 16L3 12l5.5 3L12 7l3.5 8L21 12l-2 4H5z"/>
+                          <path d="M5 18h14v2H5z"/>
+                        </svg>
+                      </div>
+                      
+                      {/* Sparkle decorations */}
+                      <div className="absolute top-3 left-3 opacity-60">
+                        <svg className="w-4 h-4 text-yellow-200 animate-pulse" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M12 2l2.09 6.26L20 10l-5.91 1.74L12 18l-2.09-6.26L4 10l5.91-1.74L12 2z"/>
+                        </svg>
+                      </div>
+                      <div className="absolute bottom-8 right-4 opacity-40">
+                        <svg className="w-3 h-3 text-pink-200 animate-pulse" style={{animationDelay: '0.5s'}} fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M12 2l2.09 6.26L20 10l-5.91 1.74L12 18l-2.09-6.26L4 10l5.91-1.74L12 2z"/>
+                        </svg>
+                      </div>
+                      
+                      <div className="relative z-10">
+                        <div className="flex items-center space-x-2 mb-2">
+                          <svg className="w-6 h-6 text-yellow-300" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M5 16L3 12l5.5 3L12 7l3.5 8L21 12l-2 4H5z"/>
+                            <path d="M5 18h14v2H5z"/>
+                          </svg>
+                          <h3 className="font-bold text-xl">Unlock Premium</h3>
                         </div>
-                        <ChevronRightIcon className="h-4 w-4" />
-                      </div>
-                      <div className="text-xs text-blue-100 mt-1">
-                        Unlock unlimited content generation
-                      </div>
-                    </button>
-                  </div>
-                )}
-                
-                {/* User Profile Section */}
-                <div className="border-t border-gray-200 pt-4">
-                  <Link 
-                    to="/profile"
-                    className="flex items-center gap-x-4 px-6 py-3 text-sm font-semibold leading-6 text-gray-900 hover:bg-gray-50 transition-colors"
-                  >
-                    {user?.avatar_url ? (
-                      <img
-                        src={user.avatar_url}
-                        alt={user.full_name || user.username}
-                        className="h-8 w-8 rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="h-8 w-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
-                        <span className="text-white text-sm font-bold">
-                          {(user?.full_name || user?.username || 'U').charAt(0).toUpperCase()}
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium text-gray-900 truncate">
-                        {user?.full_name || user?.username}
-                      </div>
-                      <div className="flex items-center space-x-2 mt-1">
-                        <span
-                          className={`px-2 py-0.5 text-xs rounded-full font-medium ${getSubscriptionTierColor(
-                            user?.subscription_tier || 'free'
-                          )}`}
+                        
+                        <p className="text-sm text-purple-100 mb-4 leading-relaxed">
+                          Get unlimited access to AI features, advanced exports, and priority support!
+                        </p>
+                        
+                        {/* Feature icons */}
+                        <div className="flex items-center space-x-4 mb-4 text-xs text-purple-100">
+                          <div className="flex items-center space-x-1">
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd"/>
+                            </svg>
+                            <span>Unlimited AI</span>
+                          </div>
+                          <div className="flex items-center space-x-1">
+                            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd"/>
+                            </svg>
+                            <span>Priority Support</span>
+                          </div>
+                        </div>
+                        
+                        <button 
+                          onClick={() => setSubscriptionModalOpen(true)}
+                          className="w-full bg-white text-purple-600 font-bold py-3 px-4 rounded-xl hover:bg-purple-50 transition-all duration-200 transform hover:scale-[1.02] hover:shadow-lg flex items-center justify-center space-x-2"
                         >
-                          {(user?.subscription_tier || 'free').charAt(0).toUpperCase() + (user?.subscription_tier || 'free').slice(1)}
-                        </span>
-                        {user?.is_verified ? (
-                          <span className="text-green-500 text-xs">✓</span>
-                        ) : (
-                          <span className="text-yellow-500 text-xs">⚠</span>
-                        )}
+                          <span>Get Premium</span>
+                          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd"/>
+                          </svg>
+                        </button>
                       </div>
                     </div>
-                    <button
-                      onClick={(e) => {
-                        e.preventDefault();
-                        handleLogout();
-                      }}
-                      className="text-gray-400 hover:text-gray-600 p-1"
-                      title="Logout"
-                    >
-                      <ArrowRightOnRectangleIcon className="h-4 w-4" />
-                    </button>
-                  </Link>
-                </div>
+                  </div>
+                ) : (
+                  <div className="mx-4 mb-4">
+                    <div className="bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 text-white p-4 rounded-xl shadow-lg border border-emerald-400/30">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-3">
+                          <div className="bg-white/20 p-2 rounded-lg">
+                            <svg className="w-5 h-5 text-yellow-300" fill="currentColor" viewBox="0 0 24 24">
+                              <path d="M5 16L3 12l5.5 3L12 7l3.5 8L21 12l-2 4H5z"/>
+                              <path d="M5 18h14v2H5z"/>
+                            </svg>
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-sm">Premium Member</h3>
+                            <p className="text-xs text-emerald-100 capitalize">
+                              {user?.subscription_tier} Plan
+                            </p>
+                          </div>
+                        </div>
+                        <div className="bg-white/20 px-2 py-1 rounded-full">
+                          <span className="text-xs font-medium">Active</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </li>
             </ul>
           </nav>
@@ -310,18 +344,61 @@ export function AppLayout({ children }: AppLayoutProps) {
               <div className="hidden lg:block lg:h-6 lg:w-px lg:bg-gray-200" />
 
               {/* Profile dropdown */}
-              <div className="relative">
-                <div className="flex items-center space-x-3">
-                  <div className="h-8 w-8 bg-gray-50 rounded-full flex items-center justify-center">
-                    <UserIcon className="h-5 w-5 text-gray-600" />
-                  </div>
-                  <div className="hidden lg:block">
+              <div className="relative" ref={dropdownRef}>
+                <button
+                  onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+                  className="flex items-center space-x-3 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                >
+                  {user?.avatar_url ? (
+                    <img
+                      src={user.avatar_url}
+                      alt={user.full_name || user.username}
+                      className="h-8 w-8 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="h-8 w-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                      <span className="text-white text-sm font-bold">
+                        {(user?.full_name || user?.username || 'U').charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                  )}
+                  <div className="hidden lg:block text-left">
                     <div className="text-sm font-medium text-gray-900">
                       {user?.full_name || user?.username}
                     </div>
                     <div className="text-xs text-gray-500">{user?.email}</div>
                   </div>
-                </div>
+                  <ChevronDownIcon className="hidden lg:block h-4 w-4 text-gray-400" />
+                </button>
+
+                {/* Dropdown menu */}
+                {profileDropdownOpen && (
+                  <div className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
+                    <Link
+                      to="/profile"
+                      onClick={() => setProfileDropdownOpen(false)}
+                      className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    >
+                      <UserIcon className="mr-3 h-4 w-4" />
+                      Your Profile
+                    </Link>
+                    <Link
+                      to="/settings"
+                      onClick={() => setProfileDropdownOpen(false)}
+                      className="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    >
+                      <Cog6ToothIcon className="mr-3 h-4 w-4" />
+                      Settings
+                    </Link>
+                    <button
+                      onClick={handleLogout}
+                      className="flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                    >
+                      <ArrowRightOnRectangleIcon className="mr-3 h-4 w-4" />
+                      Sign out
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
