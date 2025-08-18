@@ -39,3 +39,9 @@ stripe
 reportlab
 python-docx
 markdown
+
+# Push Notifications
+firebase-admin
+
+# Web Push Notifications
+pywebpush

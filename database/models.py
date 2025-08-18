@@ -28,6 +28,27 @@ class ContentStatus(enum.Enum):
     FAILED = "FAILED"
     DRAFT = "DRAFT"
 
+class NotificationType(enum.Enum):
+    CONTENT_GENERATED = "CONTENT_GENERATED"
+    CONTENT_FAILED = "CONTENT_FAILED"
+    SUBSCRIPTION_UPDATED = "SUBSCRIPTION_UPDATED"
+    ACCOUNT_VERIFIED = "ACCOUNT_VERIFIED"
+    SHARE_LINK_ACCESSED = "SHARE_LINK_ACCESSED"
+    SYSTEM_ANNOUNCEMENT = "SYSTEM_ANNOUNCEMENT"
+    REMINDER = "REMINDER"
+
+class NotificationStatus(enum.Enum):
+    PENDING = "PENDING"
+    SENT = "SENT"
+    DELIVERED = "DELIVERED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+
+class DeviceType(enum.Enum):
+    WEB = "WEB"
+    MOBILE = "MOBILE"
+    DESKTOP = "DESKTOP"
+
 class User(Base):
     __tablename__ = "users"
 
@@ -278,3 +299,141 @@ class SubscriptionPlanFeature(Base):
     
     # Relationships
     plan = relationship("SubscriptionPlan")
+
+# Push Notification Models
+
+class PushSubscription(Base):
+    """Store user's push notification subscriptions and device tokens"""
+    __tablename__ = "push_subscriptions"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    
+    # FCM/Push notification details
+    device_token = Column(String(2000), nullable=False, unique=True, index=True)
+    device_type = Column(Enum(DeviceType), default=DeviceType.WEB)
+    device_name = Column(String(100), nullable=True)  # User-friendly device name
+    user_agent = Column(Text, nullable=True)  # Browser/device info
+    
+    # Subscription details for web push
+    endpoint = Column(String(1000), nullable=True)  # For web push
+    p256dh_key = Column(String(500), nullable=True)  # For web push encryption
+    auth_key = Column(String(500), nullable=True)  # For web push authentication
+    
+    # Settings
+    is_active = Column(Boolean, default=True)
+    last_used = Column(DateTime(timezone=True), nullable=True)
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    # Relationships
+    user = relationship("User")
+
+class NotificationPreference(Base):
+    """Store user's notification preferences"""
+    __tablename__ = "notification_preferences"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, unique=True)
+    
+    # Notification type preferences
+    content_generated = Column(Boolean, default=True)
+    content_failed = Column(Boolean, default=True)
+    subscription_updated = Column(Boolean, default=True)
+    account_verified = Column(Boolean, default=True)
+    share_link_accessed = Column(Boolean, default=False)
+    system_announcements = Column(Boolean, default=True)
+    reminders = Column(Boolean, default=True)
+    
+    # Delivery preferences
+    push_notifications = Column(Boolean, default=True)
+    email_notifications = Column(Boolean, default=True)
+    
+    # Quiet hours (24-hour format)
+    quiet_hours_start = Column(String(5), default="22:00")  # 10 PM
+    quiet_hours_end = Column(String(5), default="08:00")    # 8 AM
+    quiet_hours_enabled = Column(Boolean, default=False)
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    # Relationships
+    user = relationship("User")
+
+class Notification(Base):
+    """Store notification records"""
+    __tablename__ = "notifications"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    
+    # Notification content
+    type = Column(Enum(NotificationType), nullable=False)
+    title = Column(String(255), nullable=False)
+    body = Column(Text, nullable=False)
+    icon_url = Column(String(500), nullable=True)
+    image_url = Column(String(500), nullable=True)
+    
+    # Action data (JSON string for click actions)
+    action_url = Column(String(500), nullable=True)  # URL to navigate to
+    action_data = Column(Text, nullable=True)  # JSON data for custom actions
+    
+    # Related entities
+    content_id = Column(Integer, ForeignKey("contents.id"), nullable=True)
+    folder_id = Column(Integer, ForeignKey("content_folders.id"), nullable=True)
+    share_link_id = Column(Integer, ForeignKey("share_links.id"), nullable=True)
+    
+    # Delivery tracking
+    status = Column(Enum(NotificationStatus), default=NotificationStatus.PENDING)
+    sent_at = Column(DateTime(timezone=True), nullable=True)
+    delivered_at = Column(DateTime(timezone=True), nullable=True)
+    read_at = Column(DateTime(timezone=True), nullable=True)
+    error_message = Column(Text, nullable=True)
+    
+    # Scheduling
+    scheduled_for = Column(DateTime(timezone=True), nullable=True)  # For delayed notifications
+    expires_at = Column(DateTime(timezone=True), nullable=True)  # Auto-delete after
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    # Relationships
+    user = relationship("User")
+    content = relationship("Content", foreign_keys=[content_id])
+    folder = relationship("ContentFolder", foreign_keys=[folder_id])
+    share_link = relationship("ShareLink", foreign_keys=[share_link_id])
+
+class NotificationDelivery(Base):
+    """Track notification delivery to specific devices"""
+    __tablename__ = "notification_deliveries"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    notification_id = Column(Integer, ForeignKey("notifications.id"), nullable=False)
+    subscription_id = Column(Integer, ForeignKey("push_subscriptions.id"), nullable=False)
+    
+    # Delivery tracking
+    status = Column(Enum(NotificationStatus), default=NotificationStatus.PENDING)
+    sent_at = Column(DateTime(timezone=True), nullable=True)
+    delivered_at = Column(DateTime(timezone=True), nullable=True)
+    error_message = Column(Text, nullable=True)
+    
+    # FCM response data
+    fcm_message_id = Column(String(255), nullable=True)
+    fcm_response = Column(Text, nullable=True)  # JSON response from FCM
+    
+    # Retry tracking
+    retry_count = Column(Integer, default=0)
+    max_retries = Column(Integer, default=3)
+    next_retry_at = Column(DateTime(timezone=True), nullable=True)
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    # Relationships
+    notification = relationship("Notification")
+    subscription = relationship("PushSubscription")

@@ -1,7 +1,9 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
+import { useEffect } from 'react';
 import { AuthProvider } from './contexts/AuthContext';
+import { pushNotificationService } from './services/pushNotificationService';
 import { ProtectedRoute, PublicRoute } from './components/auth/ProtectedRoute';
 
 // Page imports
@@ -29,6 +31,11 @@ const queryClient = new QueryClient({
 });
 
 function App() {
+  // Initialize push notification service
+  useEffect(() => {
+    pushNotificationService.initialize().catch(console.error);
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <Router>

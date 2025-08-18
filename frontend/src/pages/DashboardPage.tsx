@@ -25,6 +25,9 @@ import {
   formatWordCount,
   formatProcessingTime,
 } from '../utils/helpers';
+import { NotificationTester } from '../components/notifications/NotificationTester';
+import { SystemNotificationChecker } from '../components/notifications/SystemNotificationChecker';
+import { PushSubscriptionDebugger } from '../components/notifications/PushSubscriptionDebugger';
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -97,7 +100,10 @@ export default function DashboardPage() {
 
   return (
     <AppLayout>
+      {/* <NotificationTester /> */}
+      
       <div className="max-w-7xl mx-auto">
+        {/* <PushSubscriptionDebugger /> */}
         {/* Welcome Header */}
         <div className="mb-8">
           <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 text-white relative overflow-hidden">

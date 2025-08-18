@@ -11,6 +11,10 @@ from api.services.rate_limit_service import limiter
 import os
 import importlib
 import uvicorn
+import logging
+
+# Suppress SQLAlchemy logging
+logging.getLogger('sqlalchemy.engine').setLevel(logging.WARNING)
 
 app = FastAPI(
     title=config.APP_CONFIG["TITLE"],

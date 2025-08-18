@@ -30,6 +30,20 @@ import type {
   CheckoutSession,
   BillingHistoryItem,
 } from '../types/subscription';
+import type {
+  PushSubscription,
+  PushSubscriptionCreate,
+  PushSubscriptionUpdate,
+  NotificationPreference,
+  NotificationPreferenceUpdate,
+  Notification,
+  NotificationListItem,
+  NotificationStats,
+  FCMTokenRequest,
+  TestNotificationRequest,
+  SendNotificationRequest,
+  BulkNotificationResponse,
+} from '../types/notifications';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/backend/api';
 
@@ -66,13 +80,16 @@ class ApiClient {
       async (error) => {
         const originalRequest = error.config;
 
-        if (error.response?.status === 401 && !originalRequest._retry) {
+        if (error.response?.status === 401 && 
+            !originalRequest._retry && 
+            !originalRequest.url?.includes('/v1/refresh')) {
           originalRequest._retry = true;
 
           try {
             await this.refreshAccessToken();
             return this.client(originalRequest);
           } catch (refreshError) {
+            console.error('Token refresh failed:', refreshError);
             this.logout();
             window.location.href = '/login';
             return Promise.reject(refreshError);
@@ -134,14 +151,26 @@ class ApiClient {
       throw new Error('No refresh token available');
     }
 
-    const response = await this.client.post<ApiResponse<{ access_token: string }>>(
-      '/v1/refresh',
-      { refresh_token: this.refreshToken }
-    );
+    try {
+      // Make the refresh request without triggering the interceptor
+      const response = await axios.post<ApiResponse<{ access_token: string }>>(
+        `${API_BASE_URL}/v1/refresh`,
+        { refresh_token: this.refreshToken },
+        {
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        }
+      );
 
-    const { access_token } = response.data.data!;
-    this.accessToken = access_token;
-    localStorage.setItem('access_token', access_token);
+      const { access_token } = response.data.data!;
+      this.accessToken = access_token;
+      localStorage.setItem('access_token', access_token);
+    } catch (error) {
+      // Clear tokens if refresh fails
+      this.clearTokens();
+      throw error;
+    }
   }
 
   async logout(): Promise<void> {
@@ -457,6 +486,89 @@ class ApiClient {
 
   async accessProtectedContent(shareToken: string, password: string): Promise<any> {
     const response = await this.client.post<ApiResponse<any>>(`/v1/shared/${shareToken}/access`, { password });
+    return response.data.data!;
+  }
+
+  // Push Notification Methods
+  async registerPushSubscription(data: PushSubscriptionCreate): Promise<PushSubscription> {
+    const response = await this.client.post<ApiResponse<PushSubscription>>('/v1/push/subscribe', data);
+    return response.data.data!;
+  }
+
+  async unregisterPushSubscription(deviceToken: string): Promise<void> {
+    await this.client.delete<ApiResponse>(`/v1/push/unsubscribe/${encodeURIComponent(deviceToken)}`);
+  }
+
+  async getPushSubscriptions(): Promise<PushSubscription[]> {
+    const response = await this.client.get<ApiResponse<PushSubscription[]>>('/v1/push/subscriptions');
+    return response.data.data!;
+  }
+
+  async updatePushSubscription(subscriptionId: number, data: PushSubscriptionUpdate): Promise<PushSubscription> {
+    const response = await this.client.put<ApiResponse<PushSubscription>>(`/v1/push/subscriptions/${subscriptionId}`, data);
+    return response.data.data!;
+  }
+
+  async registerFCMToken(data: FCMTokenRequest): Promise<PushSubscription> {
+    const response = await this.client.post<ApiResponse<PushSubscription>>('/v1/fcm/register', data);
+    return response.data.data!;
+  }
+
+  // Notification Management Methods
+  async getNotifications(params?: {
+    skip?: number;
+    limit?: number;
+    unread_only?: boolean;
+  }): Promise<NotificationListItem[]> {
+    const response = await this.client.get<ApiResponse<NotificationListItem[]>>('/v1/notifications', {
+      params,
+    });
+    return response.data.data!;
+  }
+
+  async markNotificationAsRead(notificationId: number): Promise<void> {
+    await this.client.put<ApiResponse>(`/v1/notifications/${notificationId}/read`);
+  }
+
+  async markAllNotificationsAsRead(): Promise<void> {
+    await this.client.put<ApiResponse>('/v1/notifications/read-all');
+  }
+
+  async getNotificationStats(): Promise<NotificationStats> {
+    const response = await this.client.get<ApiResponse<NotificationStats>>('/v1/notifications/stats');
+    return response.data.data!;
+  }
+
+  // Notification Preferences Methods
+  async getNotificationPreferences(): Promise<NotificationPreference> {
+    const response = await this.client.get<ApiResponse<NotificationPreference>>('/v1/preferences');
+    return response.data.data!;
+  }
+
+  async updateNotificationPreferences(data: NotificationPreferenceUpdate): Promise<NotificationPreference> {
+    const response = await this.client.put<ApiResponse<NotificationPreference>>('/v1/preferences', data);
+    return response.data.data!;
+  }
+
+  // Test Notification Methods
+  async sendTestNotification(data: TestNotificationRequest): Promise<any> {
+    const response = await this.client.post<ApiResponse<any>>('/v1/notifications/test', data);
+    return response.data.data!;
+  }
+
+  async sendSimpleTestNotification(): Promise<any> {
+    const response = await this.client.post<ApiResponse<any>>('/v1/notifications/test/simple');
+    return response.data.data!;
+  }
+
+  // Admin Methods (require admin privileges)
+  async sendBulkNotification(data: SendNotificationRequest): Promise<BulkNotificationResponse> {
+    const response = await this.client.post<ApiResponse<BulkNotificationResponse>>('/v1/admin/send', data);
+    return response.data.data!;
+  }
+
+  async getSystemNotificationStats(): Promise<any> {
+    const response = await this.client.get<ApiResponse<any>>('/v1/admin/stats');
     return response.data.data!;
   }
 

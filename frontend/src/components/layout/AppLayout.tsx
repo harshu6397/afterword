@@ -16,6 +16,7 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { getSubscriptionTierColor } from '../../utils/helpers';
 import { SubscriptionModal } from '../modals/SubscriptionModal';
+import { NotificationCenter } from '../notifications/NotificationCenter';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -304,7 +305,8 @@ export function AppLayout({ children }: AppLayoutProps) {
               {/* This could be a search bar in the future */}
             </div>
             <div className="flex items-center gap-x-4 lg:gap-x-6">
-              {/* Notification bell could go here */}
+              {/* Notification Center */}
+              <NotificationCenter />
               <div className="hidden lg:block lg:h-6 lg:w-px lg:bg-gray-200" />
 
               {/* Profile dropdown */}

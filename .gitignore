@@ -3,8 +3,14 @@
 *.py[cod]
 *$py.class
 
-# Local development settings
+# Environment files
 .env
+.env.local
+.env.production
+.env.staging
+frontend/.env.local
+frontend/.env.production
+frontend/.env.staging
 
 # Dependencies
 venv/
@@ -21,3 +27,6 @@ env/
 .DS_Store
 
 .uploads/
+
+# Firebase
+firebase-service-account.json

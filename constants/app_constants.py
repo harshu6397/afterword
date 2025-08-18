@@ -4,7 +4,9 @@ TAGS = {
     "content": "Content",
     "chatbot": "Chatbot",
     "auth": "Authentication",
-    "user": "User Management"
+    "user": "User Management",
+    "notifications": "Notifications",
+    "admin": "Admin"
 }
 DEFAULT_PAGE_NO = 1
 DEFAULT_LIMIT = 10

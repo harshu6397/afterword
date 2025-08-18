@@ -14,7 +14,7 @@ engine = create_engine(
     DATABASE_URL,
     pool_pre_ping=True,
     pool_recycle=300,
-    echo=config.ENV == "development"  # Enable SQL logging in development
+    echo=config.ENV != "development"  # Enable SQL logging in development
 )
 
 # Create SessionLocal class

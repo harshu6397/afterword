@@ -154,6 +154,16 @@ class ContentController:
             
             db.commit()
             
+            # Send notification for successful content generation
+            try:
+                from api.controllers.notification_controller import notification_controller
+                notification_controller.notify_content_generated(
+                    db, user_id, content_record.id, content_record.title
+                )
+            except Exception as notification_error:
+                # Don't fail the main operation if notification fails
+                print(f"Failed to send notification: {notification_error}")
+            
             return {
                 "id": content_record.id,
                 "title": content_record.title,
@@ -168,6 +178,17 @@ class ContentController:
             # Update status to failed
             content_record.status = ContentStatus.FAILED
             db.commit()
+            
+            # Send notification for failed content generation
+            try:
+                from api.controllers.notification_controller import notification_controller
+                notification_controller.notify_content_failed(
+                    db, user_id, content_record.id, content_record.title, str(e)
+                )
+            except Exception as notification_error:
+                # Don't fail the main operation if notification fails
+                print(f"Failed to send failure notification: {notification_error}")
+            
             print(f"Error generating content: {e}")
             raise e
 
@@ -292,6 +313,20 @@ class ContentController:
             
             db.commit()
             
+            # Send notification for successful content generation
+            try:
+                from api.controllers.notification_controller import notification_controller
+                print(f"🔔 [generate_content] Attempting to send notification for content {content_record.id} to user {user_id}")
+                notification_controller.notify_content_generated(
+                    db, user_id, content_record.id, content_record.title
+                )
+                print(f"✅ [generate_content] Notification request sent successfully for content {content_record.id}")
+            except Exception as notification_error:
+                # Don't fail the main operation if notification fails
+                print(f"❌ [generate_content] Failed to send notification: {notification_error}")
+                import traceback
+                traceback.print_exc()
+            
             return {
                 "id": content_record.id,
                 "title": content_record.title,
@@ -306,6 +341,17 @@ class ContentController:
             # Update status to failed
             content_record.status = ContentStatus.FAILED
             db.commit()
+            
+            # Send notification for failed content generation
+            try:
+                from api.controllers.notification_controller import notification_controller
+                notification_controller.notify_content_failed(
+                    db, user_id, content_record.id, content_record.title, str(e)
+                )
+            except Exception as notification_error:
+                # Don't fail the main operation if notification fails
+                print(f"Failed to send failure notification: {notification_error}")
+            
             print(f"Error generating content: {e}")
             raise e
     
