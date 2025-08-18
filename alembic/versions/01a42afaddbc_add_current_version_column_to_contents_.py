@@ -1,7 +1,7 @@
 """Add current_version column to contents table
 
 Revision ID: 01a42afaddbc
-Revises: 75562641dc5c
+Revises: b8f4c3e9d1a2
 Create Date: 2025-07-30 08:41:41.774933
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = '01a42afaddbc'
-down_revision: Union[str, None] = '75562641dc5c'
+down_revision: Union[str, None] = 'b8f4c3e9d1a2'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
