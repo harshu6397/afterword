@@ -15,6 +15,7 @@ import {
   ShareIcon,
 } from '@heroicons/react/24/outline';
 import { AppLayout } from '../components/layout/AppLayout';
+import { YouTubePlayer } from '../components/video/YouTubePlayer';
 import { EnhancedVersionChangeModal } from '../components/modals/EnhancedVersionChangeModal';
 import { ConfirmationModal } from '../components/modals/ConfirmationModal';
 import { ShareModal } from '../components/modals/ShareModal';
@@ -433,16 +434,14 @@ export default function ContentDetailPage() {
           </div>
           
           {content.youtube_url && (
-            <div className="text-sm text-gray-600">
-              <strong>Source:</strong>{' '}
-              <a
-                href={content.youtube_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-blue-600 hover:text-blue-800"
-              >
-                {content.youtube_url}
-              </a>
+            <div className="mt-6">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4">Source Video</h3>
+              <YouTubePlayer
+                url={content.youtube_url}
+                title={content.title}
+                className="w-full"
+                showTitle={false}
+              />
             </div>
           )}
         </div>

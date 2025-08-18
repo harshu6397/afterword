@@ -572,3 +572,34 @@ def get_content_stats(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to retrieve content statistics: {str(e)}"
         )
+
+@router.get("/recently-transcribed-videos", 
+            tags=[app_constants.TAGS["content"]], 
+            summary="Get Recently Transcribed Unique Videos")
+def get_recently_transcribed_videos(
+    limit: int = 6,
+    current_user: User = Depends(get_current_verified_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Get recently transcribed unique YouTube videos with their content data
+    
+    - **limit**: Maximum number of unique videos to return (default: 6)
+    
+    Returns unique YouTube videos that have been transcribed, with statistics about
+    the content generated from each video.
+    
+    Requires authentication and email verification
+    """
+    try:
+        videos_data = content_controller.get_recently_transcribed_videos(db, current_user.id, limit)
+        return success(
+            message="Recently transcribed videos retrieved successfully",
+            data=videos_data,
+            status_code=status.HTTP_200_OK
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to retrieve recently transcribed videos: {str(e)}"
+        )

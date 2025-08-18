@@ -770,11 +770,72 @@ class ContentController:
                     "status": content.status.value,
                     "processing_time": content.processing_time,
                     "word_count": content.word_count,
+                    "youtube_url": content.youtube_url,
                     "created_at": content.created_at,
                     "updated_at": content.updated_at
                 }
                 for content in recent_content
             ]
+        }
+
+    def get_recently_transcribed_videos(self, db: Session, user_id: int, limit: int = 6):
+        """Get recently transcribed unique videos with their content data"""
+        # Get unique YouTube URLs with their most recent content
+        from sqlalchemy import func
+        
+        # Subquery to get the most recent content for each unique YouTube URL
+        subquery = db.query(
+            Content.youtube_url,
+            func.max(Content.created_at).label('latest_created_at')
+        ).filter(
+            Content.user_id == user_id,
+            Content.youtube_url.isnot(None),
+            Content.youtube_url != ""
+        ).group_by(Content.youtube_url).subquery()
+        
+        # Get the actual content records for these unique videos
+        recent_videos = db.query(Content).join(
+            subquery,
+            (Content.youtube_url == subquery.c.youtube_url) &
+            (Content.created_at == subquery.c.latest_created_at)
+        ).filter(
+            Content.user_id == user_id
+        ).order_by(Content.created_at.desc()).limit(limit).all()
+        
+        # Get all content for each unique video for statistics
+        video_data = []
+        for video in recent_videos:
+            # Count total content pieces from this video
+            total_content_from_video = db.query(Content).filter(
+                Content.user_id == user_id,
+                Content.youtube_url == video.youtube_url
+            ).count()
+            
+            # Get different content types generated from this video
+            content_types = db.query(Content.content_type).filter(
+                Content.user_id == user_id,
+                Content.youtube_url == video.youtube_url
+            ).distinct().all()
+            
+            video_data.append({
+                "id": video.id,
+                "title": video.title,
+                "youtube_url": video.youtube_url,
+                "content_type": video.content_type.value,
+                "status": video.status.value,
+                "processing_time": video.processing_time,
+                "word_count": video.word_count,
+                "created_at": video.created_at,
+                "updated_at": video.updated_at,
+                "total_content_pieces": total_content_from_video,
+                "content_types_generated": [ct[0].value for ct in content_types],
+                "is_favorite": video.is_favorite,
+                "view_count": video.view_count or 0
+            })
+        
+        return {
+            "videos": video_data,
+            "total_unique_videos": len(video_data)
         }
 
 

@@ -131,6 +131,7 @@ export interface ContentListItem {
   status: string;
   is_public: boolean;
   word_count?: number;
+  youtube_url?: string;
   created_at: string;
   processing_time?: number;
 }
@@ -271,6 +272,28 @@ export interface ApiError {
 export interface PaginationParams {
   skip?: number;
   limit?: number;
+}
+
+// Recently Transcribed Videos Types
+export interface RecentlyTranscribedVideo {
+  id: number;
+  title: string;
+  youtube_url: string;
+  content_type: string;
+  status: string;
+  processing_time?: number;
+  word_count?: number;
+  created_at: string;
+  updated_at?: string;
+  total_content_pieces: number;
+  content_types_generated: string[];
+  is_favorite?: boolean;
+  view_count: number;
+}
+
+export interface RecentlyTranscribedVideosResponse {
+  videos: RecentlyTranscribedVideo[];
+  total_unique_videos: number;
 }
 
 // Chat Types (if needed)

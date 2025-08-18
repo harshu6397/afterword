@@ -17,7 +17,10 @@ import type {
   ContentHistory,
   ContentVersionDetail,
   ExportResponse,
+  QuotaUsage,
   UsageStatsResponse,
+  RecentlyTranscribedVideosResponse,
+  ShareLink,
   PaginationParams,
   FolderListItem,
   FolderDetail,
@@ -451,6 +454,16 @@ class ApiClient {
       total_count: number;
       recent_content: ContentListItem[];
     }>>('/v1/stats');
+    return response.data.data!;
+  }
+
+  async getRecentlyTranscribedVideos(limit: number = 6): Promise<RecentlyTranscribedVideosResponse> {
+    const response = await this.client.get<ApiResponse<RecentlyTranscribedVideosResponse>>(
+      '/v1/recently-transcribed-videos',
+      {
+        params: { limit }
+      }
+    );
     return response.data.data!;
   }
 
