@@ -53,32 +53,28 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, []);
 
   const login = useCallback(async (data: LoginRequest) => {
+    // Don't set loading state for login attempts to prevent unnecessary re-renders
     try {
-      setIsLoading(true);
       const authResponse = await apiClient.login(data);
       setUser(authResponse.user);
       toast.success('Login successful!');
     } catch (error: any) {
-      const message = error.response?.data?.message || 'Login failed';
-      toast.error(message);
+      console.error('Login error:', error);
+      // Don't show toast here - let the form component handle error display
       throw error;
-    } finally {
-      setIsLoading(false);
     }
   }, []);
 
   const register = useCallback(async (data: RegisterRequest) => {
+    // Don't set loading state for register attempts to prevent unnecessary re-renders
     try {
-      setIsLoading(true);
       const authResponse = await apiClient.register(data);
       setUser(authResponse.user);
       toast.success('Registration successful! Please check your email for verification.');
     } catch (error: any) {
-      const message = error.response?.data?.message || 'Registration failed';
-      toast.error(message);
+      console.error('Register error:', error);
+      // Don't show toast here - let the form component handle error display
       throw error;
-    } finally {
-      setIsLoading(false);
     }
   }, []);
 

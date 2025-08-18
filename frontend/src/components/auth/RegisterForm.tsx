@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link } from 'react-router-dom';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
+import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../utils/helpers';
 
@@ -36,10 +37,10 @@ interface RegisterFormProps {
 }
 
 export function RegisterForm({ onSuccess }: RegisterFormProps) {
-  const { register: registerUser, isLoading } = useAuth();
+  const { register: registerUser } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
     register,
@@ -54,12 +55,15 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
 
   const onSubmit = async (data: RegisterFormData) => {
     try {
-      setError(null);
+      setIsSubmitting(true);
       const { confirmPassword, ...registerData } = data;
       await registerUser(registerData);
       onSuccess?.();
     } catch (err) {
-      setError(getErrorMessage(err));
+      const errorMessage = getErrorMessage(err);
+      toast.error(errorMessage);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -104,12 +108,6 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
           <p className="text-gray-600 mt-2">Start transforming YouTube videos today</p>
         </div>
 
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            {error}
-          </div>
-        )}
-
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
@@ -121,7 +119,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
               id="email"
               className="input-field"
               placeholder="Enter your email"
-              disabled={isLoading}
+              disabled={isSubmitting}
             />
             {errors.email && (
               <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
@@ -138,7 +136,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
               id="username"
               className="input-field"
               placeholder="Choose a username"
-              disabled={isLoading}
+              disabled={isSubmitting}
             />
             {errors.username && (
               <p className="mt-1 text-sm text-red-600">{errors.username.message}</p>
@@ -155,7 +153,7 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
               id="full_name"
               className="input-field"
               placeholder="Enter your full name (optional)"
-              disabled={isLoading}
+              disabled={isSubmitting}
             />
           </div>
 
@@ -170,13 +168,13 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
                 id="password"
                 className="input-field pr-10"
                 placeholder="Create a strong password"
-                disabled={isLoading}
+                disabled={isSubmitting}
               />
               <button
                 type="button"
                 className="absolute inset-y-0 right-0 flex items-center pr-3"
                 onClick={() => setShowPassword(!showPassword)}
-                disabled={isLoading}
+                disabled={isSubmitting}
               >
                 {showPassword ? (
                   <EyeSlashIcon className="h-5 w-5 text-gray-400" />
@@ -214,13 +212,13 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
                 id="confirmPassword"
                 className="input-field pr-10"
                 placeholder="Confirm your password"
-                disabled={isLoading}
+                disabled={isSubmitting}
               />
               <button
                 type="button"
                 className="absolute inset-y-0 right-0 flex items-center pr-3"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                disabled={isLoading}
+                disabled={isSubmitting}
               >
                 {showConfirmPassword ? (
                   <EyeSlashIcon className="h-5 w-5 text-gray-400" />
@@ -244,17 +242,17 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
               rows={3}
               className="input-field resize-none"
               placeholder="Tell us a bit about yourself (optional)"
-              disabled={isLoading}
+              disabled={isSubmitting}
             />
           </div>
 
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isSubmitting}
             className="w-full btn-primary flex items-center justify-center"
           >
-            {isLoading && <div className="loading-spinner mr-2" />}
-            {isLoading ? 'Creating account...' : 'Create account'}
+            {isSubmitting && <div className="loading-spinner mr-2" />}
+            {isSubmitting ? 'Creating account...' : 'Create account'}
           </button>
         </form>
 

@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link } from 'react-router-dom';
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
+import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../utils/helpers';
 
@@ -19,9 +20,9 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ onSuccess }: LoginFormProps) {
-  const { login, isLoading } = useAuth();
+  const { login } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
     register,
@@ -33,11 +34,16 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
 
   const onSubmit = async (data: LoginFormData) => {
     try {
-      setError(null);
+      setIsSubmitting(true);
       await login(data);
       onSuccess?.();
     } catch (err) {
-      setError(getErrorMessage(err));
+      console.error('LoginForm error:', err);
+      const errorMessage = getErrorMessage(err);
+      console.log('LoginForm extracted error message:', errorMessage);
+      toast.error(errorMessage);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -48,12 +54,6 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
           <h2 className="text-2xl font-bold text-gray-900">Sign in to YT-Notes</h2>
           <p className="text-gray-600 mt-2">Transform YouTube videos into content</p>
         </div>
-
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-            {error}
-          </div>
-        )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div>
@@ -66,7 +66,7 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
               id="email"
               className="input-field"
               placeholder="Enter your email"
-              disabled={isLoading}
+              disabled={isSubmitting}
             />
             {errors.email && (
               <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
@@ -84,13 +84,13 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
                 id="password"
                 className="input-field pr-10"
                 placeholder="Enter your password"
-                disabled={isLoading}
+                disabled={isSubmitting}
               />
               <button
                 type="button"
                 className="absolute inset-y-0 right-0 flex items-center pr-3"
                 onClick={() => setShowPassword(!showPassword)}
-                disabled={isLoading}
+                disabled={isSubmitting}
               >
                 {showPassword ? (
                   <EyeSlashIcon className="h-5 w-5 text-gray-400" />
@@ -115,11 +115,11 @@ export function LoginForm({ onSuccess }: LoginFormProps) {
 
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isSubmitting}
             className="w-full btn-primary flex items-center justify-center"
           >
-            {isLoading && <div className="loading-spinner mr-2" />}
-            {isLoading ? 'Signing in...' : 'Sign in'}
+            {isSubmitting && <div className="loading-spinner mr-2" />}
+            {isSubmitting ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
 

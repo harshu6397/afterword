@@ -147,22 +147,36 @@ function App() {
           {/* Toast notifications */}
           <Toaster
             position="top-right"
+            gutter={8}
+            containerStyle={{
+              top: 20,
+              right: 20,
+            }}
             toastOptions={{
-              duration: 4000,
+              duration: 3000,
               style: {
                 background: '#363636',
                 color: '#fff',
+                maxWidth: '400px',
+                padding: '12px 16px',
+                fontSize: '14px',
               },
               success: {
                 iconTheme: {
                   primary: '#10b981',
                   secondary: '#fff',
                 },
+                style: {
+                  background: '#10b981',
+                },
               },
               error: {
                 iconTheme: {
                   primary: '#ef4444',
                   secondary: '#fff',
+                },
+                style: {
+                  background: '#ef4444',
                 },
               },
             }}

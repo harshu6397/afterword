@@ -80,9 +80,14 @@ class ApiClient {
       async (error) => {
         const originalRequest = error.config;
 
+        // Don't attempt token refresh for auth endpoints (login, register, etc.)
+        const authEndpoints = ['/v1/login', '/v1/register', '/v1/refresh', '/v1/verify-email', '/v1/request-password-reset', '/v1/reset-password'];
+        const isAuthEndpoint = authEndpoints.some(endpoint => originalRequest.url?.includes(endpoint));
+
         if (error.response?.status === 401 && 
             !originalRequest._retry && 
-            !originalRequest.url?.includes('/v1/refresh')) {
+            !isAuthEndpoint &&
+            this.refreshToken) {
           originalRequest._retry = true;
 
           try {
@@ -148,7 +153,9 @@ class ApiClient {
 
   async refreshAccessToken(): Promise<void> {
     if (!this.refreshToken) {
-      throw new Error('No refresh token available');
+      const error = new Error('No refresh token available');
+      console.error('Token refresh failed:', error.message);
+      throw error;
     }
 
     try {
@@ -167,6 +174,7 @@ class ApiClient {
       this.accessToken = access_token;
       localStorage.setItem('access_token', access_token);
     } catch (error) {
+      console.error('Token refresh request failed:', error);
       // Clear tokens if refresh fails
       this.clearTokens();
       throw error;
