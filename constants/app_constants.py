@@ -6,7 +6,8 @@ TAGS = {
     "auth": "Authentication",
     "user": "User Management",
     "notifications": "Notifications",
-    "admin": "Admin"
+    "admin": "Admin",
+    "ai": "AI Assistant"
 }
 DEFAULT_PAGE_NO = 1
 DEFAULT_LIMIT = 10

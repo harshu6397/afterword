@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { BellIcon, CheckIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
+import { BellIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
 import { useNotifications } from '../../hooks';
 import { NotificationList } from './NotificationList';
 import { NotificationSettings } from './NotificationSettings';
-import { clsx } from 'clsx';
 
 export const NotificationCenter: React.FC = () => {
   const [showSettings, setShowSettings] = useState(false);

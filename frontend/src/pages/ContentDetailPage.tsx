@@ -19,6 +19,11 @@ import { YouTubePlayer } from '../components/video/YouTubePlayer';
 import { EnhancedVersionChangeModal } from '../components/modals/EnhancedVersionChangeModal';
 import { ConfirmationModal } from '../components/modals/ConfirmationModal';
 import { ShareModal } from '../components/modals/ShareModal';
+import { FloatingAIAssistant } from '../components/ai/FloatingAIAssistant';
+import { AIChatModal } from '../components/ai/AIChatModal';
+import { WebSearchModal } from '../components/ai/WebSearchModal';
+import { QuizGeneratorModal } from '../components/ai/QuizGeneratorModal';
+import { InsightsModal } from '../components/ai/InsightsModal';
 import { useConfirmation } from '../hooks/useConfirmation';
 import { apiClient } from '../lib/api';
 import {
@@ -41,6 +46,10 @@ export default function ContentDetailPage() {
   const [editedContent, setEditedContent] = useState('');
   const [isAIUpdateModalOpen, setIsAIUpdateModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  
+  // AI Modal state - only one modal can be open at a time
+  const [activeAIModal, setActiveAIModal] = useState<'chat' | 'search' | 'quiz' | 'insights' | null>(null);
+  
   const { confirmation, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
 
   const { data: content, isLoading, error } = useQuery({
@@ -258,6 +267,40 @@ export default function ContentDetailPage() {
   const cancelEditing = () => {
     setIsEditing(false);
     setEditedContent('');
+  };
+
+  // Handle AI Assistant actions with content context
+  const handleAIAction = (action: string) => {
+    console.log('AI Action triggered:', action, 'Content context:', content);
+    
+    // Close any open modal first
+    setActiveAIModal(null);
+    
+    // Open the appropriate modal after a brief delay
+    setTimeout(() => {
+      switch (action) {
+        case 'ask-ai':
+          setActiveAIModal('chat');
+          break;
+        case 'search-web':
+          setActiveAIModal('search');
+          break;
+        case 'generate-quiz':
+          setActiveAIModal('quiz');
+          break;
+        case 'key-insights':
+          setActiveAIModal('insights');
+          break;
+        case 'content-analysis':
+          toast.success('Content analysis feature coming soon!');
+          break;
+        case 'format-options':
+          toast.success('Format options feature coming soon!');
+          break;
+        default:
+          toast.success(`AI feature ${action} coming soon!`);
+      }
+    }, 100);
   };
 
   if (isLoading) {
@@ -542,6 +585,62 @@ export default function ContentDetailPage() {
             contentTitle={content.title}
           />
         )}
+
+        {/* AI Chat Modal */}
+        <AIChatModal
+          isOpen={activeAIModal === 'chat'}
+          onClose={() => setActiveAIModal(null)}
+          contextData={{
+            currentPage: 'content',
+            contentId: content.id,
+            contentTitle: content.title,
+            contentType: content.content_type,
+            contentText: content.generated_content,
+            youtubeUrl: content.youtube_url
+          }}
+        />
+
+        {/* Web Search Modal */}
+        <WebSearchModal
+          isOpen={activeAIModal === 'search'}
+          onClose={() => setActiveAIModal(null)}
+          contextData={{
+            currentPage: 'content',
+            contentTitle: content.title,
+            contentType: content.content_type
+          }}
+        />
+
+        {/* Quiz Generator Modal */}
+        <QuizGeneratorModal
+          isOpen={activeAIModal === 'quiz'}
+          onClose={() => setActiveAIModal(null)}
+          contextData={{
+            contentTitle: content.title,
+            contentType: content.content_type,
+            contentId: content.id,
+            contentText: content.generated_content
+          }}
+        />
+
+        {/* Insights Modal */}
+        <InsightsModal
+          isOpen={activeAIModal === 'insights'}
+          onClose={() => setActiveAIModal(null)}
+          contextData={{
+            contentTitle: content.title,
+            contentType: content.content_type,
+            contentText: content.generated_content,
+            contentId: content.id
+          }}
+        />
+
+        {/* Floating AI Assistant - Only show on content pages */}
+        <FloatingAIAssistant
+          currentPage="content"
+          contentData={content}
+          onAction={handleAIAction}
+        />
       </div>
     </AppLayout>
   );

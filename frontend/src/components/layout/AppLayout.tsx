@@ -15,6 +15,9 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { SubscriptionModal } from '../modals/SubscriptionModal';
 import { NotificationCenter } from '../notifications/NotificationCenter';
+import { AIChatModal } from '../ai/AIChatModal';
+import { WebSearchModal } from '../ai/WebSearchModal';
+import { QuizGeneratorModal } from '../ai/QuizGeneratorModal';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -33,6 +36,12 @@ export function AppLayout({ children }: AppLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [subscriptionModalOpen, setSubscriptionModalOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  
+  // AI Modal States
+  const [aiChatModalOpen, setAiChatModalOpen] = useState(false);
+  const [webSearchModalOpen, setWebSearchModalOpen] = useState(false);
+  const [quizGeneratorModalOpen, setQuizGeneratorModalOpen] = useState(false);
+  
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -42,6 +51,16 @@ export function AppLayout({ children }: AppLayoutProps) {
     await logout();
     navigate('/login');
     setProfileDropdownOpen(false);
+  };
+
+  // Determine current page type for AI Assistant
+  const getCurrentPageType = () => {
+    const pathname = location.pathname;
+    if (pathname === '/dashboard') return 'dashboard';
+    if (pathname === '/generate') return 'generate';
+    if (pathname.startsWith('/content/')) return 'content';
+    if (pathname.startsWith('/folders')) return 'folder';
+    return 'dashboard';
   };
 
   // Close dropdown when clicking outside
@@ -414,6 +433,38 @@ export function AppLayout({ children }: AppLayoutProps) {
         isOpen={subscriptionModalOpen} 
         onClose={() => setSubscriptionModalOpen(false)} 
       />
+
+      {/* AI Modals */}
+      <AIChatModal
+        isOpen={aiChatModalOpen}
+        onClose={() => setAiChatModalOpen(false)}
+        contextData={{
+          currentPage: getCurrentPageType(),
+          contentTitle: "Sample Content", // TODO: Get actual content title
+          contentType: "blog" // TODO: Get actual content type
+        }}
+      />
+
+      <WebSearchModal
+        isOpen={webSearchModalOpen}
+        onClose={() => setWebSearchModalOpen(false)}
+        contextData={{
+          currentPage: getCurrentPageType(),
+          contentTitle: "Sample Content", // TODO: Get actual content title
+          contentType: "blog" // TODO: Get actual content type
+        }}
+      />
+
+      <QuizGeneratorModal
+        isOpen={quizGeneratorModalOpen}
+        onClose={() => setQuizGeneratorModalOpen(false)}
+        contextData={{
+          contentTitle: "Sample Content", // TODO: Get actual content title
+          contentType: "blog", // TODO: Get actual content type
+          contentId: 1 // TODO: Get actual content ID
+        }}
+      />
+
     </div>
   );
 }

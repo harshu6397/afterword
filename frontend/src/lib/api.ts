@@ -17,10 +17,8 @@ import type {
   ContentHistory,
   ContentVersionDetail,
   ExportResponse,
-  QuotaUsage,
   UsageStatsResponse,
   RecentlyTranscribedVideosResponse,
-  ShareLink,
   PaginationParams,
   FolderListItem,
   FolderDetail,
@@ -591,6 +589,55 @@ class ApiClient {
   async getSystemNotificationStats(): Promise<any> {
     const response = await this.client.get<ApiResponse<any>>('/v1/admin/stats');
     return response.data.data!;
+  }
+
+  // AI Chat Methods
+  async createAIChatSession(data: {
+    content_id?: number;
+    session_title?: string;
+    context_data?: any;
+  }): Promise<{
+    id: number;
+    user_id: number;
+    content_id?: number;
+    session_title: string;
+    context_data?: any;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string;
+  }> {
+    const response = await this.client.post<ApiResponse<any>>('/v1/ai/chat/sessions', data);
+    return response.data.data!;
+  }
+
+  async getAIChatSessions(limit: number = 20): Promise<any[]> {
+    const response = await this.client.get<ApiResponse<any[]>>(`/v1/ai/chat/sessions?limit=${limit}`);
+    return response.data.data!;
+  }
+
+  async sendAIChatMessage(sessionId: number, data: {
+    message_text: string;
+    message_type?: string;
+  }): Promise<{
+    user_message: any;
+    ai_message: any;
+  }> {
+    const response = await this.client.post<ApiResponse<any>>(`/v1/ai/chat/sessions/${sessionId}/messages`, data);
+    return response.data.data!;
+  }
+
+  async getAIChatMessages(sessionId: number, limit: number = 50): Promise<any[]> {
+    const response = await this.client.get<ApiResponse<any[]>>(`/v1/ai/chat/sessions/${sessionId}/messages?limit=${limit}`);
+    return response.data.data!;
+  }
+
+  async getAIChatSessionDetails(sessionId: number): Promise<any> {
+    const response = await this.client.get<ApiResponse<any>>(`/v1/ai/chat/sessions/${sessionId}`);
+    return response.data.data!;
+  }
+
+  async deleteAIChatSession(sessionId: number): Promise<void> {
+    await this.client.delete<ApiResponse>(`/v1/ai/chat/sessions/${sessionId}`);
   }
 
   // Utility methods

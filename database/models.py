@@ -82,6 +82,9 @@ class User(Base):
     content_folders = relationship("ContentFolder", back_populates="user", cascade="all, delete-orphan", foreign_keys="ContentFolder.user_id")
     subscriptions = relationship("UserSubscription", back_populates="user", cascade="all, delete-orphan")
     usage_logs = relationship("UsageLog", back_populates="user", cascade="all, delete-orphan")
+    
+    # AI feature relationships
+    ai_chat_sessions = relationship("AIChatSession", back_populates="user", cascade="all, delete-orphan")
 
 class UserSubscription(Base):
     __tablename__ = "user_subscriptions"
@@ -139,6 +142,9 @@ class Content(Base):
     user = relationship("User", back_populates="contents", foreign_keys=[user_id])
     folder = relationship("ContentFolder", back_populates="contents")
     versions = relationship("ContentVersion", back_populates="content", cascade="all, delete-orphan", order_by="ContentVersion.version_number")
+    
+    # AI feature relationships
+    ai_chat_sessions = relationship("AIChatSession", back_populates="content", cascade="all, delete-orphan")
 
 class UsageLog(Base):
     __tablename__ = "usage_logs"
