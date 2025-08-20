@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, Enum, ForeignKey, Float
+from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, Enum, ForeignKey, Float, JSON
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from database.connection import Base
@@ -85,6 +85,9 @@ class User(Base):
     
     # AI feature relationships
     ai_chat_sessions = relationship("AIChatSession", back_populates="user", cascade="all, delete-orphan")
+    
+    # File upload relationships
+    file_uploads = relationship("FileUpload", back_populates="user", cascade="all, delete-orphan", foreign_keys="FileUpload.user_id")
 
 class UserSubscription(Base):
     __tablename__ = "user_subscriptions"
@@ -443,3 +446,73 @@ class NotificationDelivery(Base):
     # Relationships
     notification = relationship("Notification")
     subscription = relationship("PushSubscription")
+
+
+class FileUpload(Base):
+    __tablename__ = "file_uploads"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    
+    # File information
+    original_filename = Column(String(500), nullable=False)
+    file_key = Column(String(1000), nullable=False)  # S3 key
+    file_size = Column(Integer, nullable=False)  # Size in bytes
+    file_type = Column(String(100), nullable=False)  # MIME type
+    file_extension = Column(String(20), nullable=True)
+    
+    # S3 details
+    bucket_name = Column(String(255), nullable=False)
+    folder_path = Column(String(500), nullable=True)
+    s3_url = Column(String(2000), nullable=False)
+    public_url = Column(String(2000), nullable=True)
+    
+    # Metadata
+    description = Column(Text, nullable=True)
+    category = Column(String(100), nullable=True)
+    tags = Column(JSON, nullable=True)  # Array of tags
+    is_public = Column(Boolean, default=False, nullable=False)
+    
+    # Upload tracking
+    upload_status = Column(String(50), default="completed", nullable=False)  # uploading, completed, failed
+    upload_duration = Column(Float, nullable=True)  # Upload time in seconds
+    checksum = Column(String(100), nullable=True)  # File hash for integrity
+    
+    # Timestamps
+    created_at = Column(DateTime(timezone=True), default=func.now())
+    updated_at = Column(DateTime(timezone=True), default=func.now(), onupdate=func.now())
+    
+    # Soft delete
+    is_deleted = Column(Boolean, default=False, nullable=False)
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
+    deleted_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    
+    # Relationships
+    user = relationship("User", foreign_keys=[user_id], back_populates="file_uploads")
+    deleted_by_user = relationship("User", foreign_keys=[deleted_by])
+
+
+class FileAccessLog(Base):
+    __tablename__ = "file_access_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    file_upload_id = Column(Integer, ForeignKey("file_uploads.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True)
+    
+    # Access details
+    access_type = Column(String(50), nullable=False)  # download, view, presigned_url
+    ip_address = Column(String(45), nullable=True)  # IPv4 or IPv6
+    user_agent = Column(Text, nullable=True)
+    referer = Column(String(1000), nullable=True)
+    
+    # Response details
+    status_code = Column(Integer, nullable=True)
+    bytes_transferred = Column(Integer, nullable=True)
+    response_time = Column(Float, nullable=True)  # Response time in seconds
+    
+    # Timestamps
+    accessed_at = Column(DateTime(timezone=True), default=func.now())
+    
+    # Relationships
+    file_upload = relationship("FileUpload")
+    user = relationship("User")

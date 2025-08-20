@@ -1,14 +1,14 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { CameraIcon } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import { AppLayout } from '../components/layout/AppLayout';
 import { PasswordChangeModal } from '../components/modals/PasswordChangeModal';
 import { AccountDeletionModal } from '../components/modals/AccountDeletionModal';
 import { SubscriptionModal } from '../components/modals/SubscriptionModal';
+import { AvatarUpload } from '../components/ui/AvatarUpload';
 import { useAuth } from '../contexts/AuthContext';
 import apiClient from '../lib/api';
 import type { UserUpdate } from '../types/api';
@@ -38,8 +38,6 @@ export default function ProfilePage() {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
-  const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Fetch full profile data
   const { data: user, isLoading } = useQuery({
@@ -65,36 +63,6 @@ export default function ProfilePage() {
     },
     onError: (error: any) => {
       toast.error(error.response?.data?.message || 'Failed to update profile');
-    },
-  });
-
-  // Avatar upload mutation
-  const uploadAvatarMutation = useMutation({
-    mutationFn: async (file: File) => {
-      const formData = new FormData();
-      formData.append('avatar', file);
-      // For now, we'll simulate upload and use a placeholder service
-      // In a real app, you'd upload to a service like Cloudinary, AWS S3, etc.
-      
-      // Create a temporary URL for immediate preview
-      const tempUrl = URL.createObjectURL(file);
-      
-      // Simulate upload delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // Return the temp URL - in production this would be the actual uploaded URL
-      return { avatar_url: tempUrl };
-    },
-    onSuccess: (result) => {
-      updateProfileMutation.mutate({ avatar_url: result.avatar_url });
-      toast.success('Avatar uploaded successfully!');
-    },
-    onError: (error: any) => {
-      toast.error('Failed to upload avatar');
-      console.error('Avatar upload error:', error);
-    },
-    onSettled: () => {
-      setUploadingAvatar(false);
     },
   });
 
@@ -126,30 +94,6 @@ export default function ProfilePage() {
     if (data.avatar_url) updateData.avatar_url = data.avatar_url;
 
     updateProfileMutation.mutate(updateData);
-  };
-
-  const handleAvatarClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
-      toast.error('Please select an image file');
-      return;
-    }
-
-    // Validate file size (5MB limit)
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error('File size must be less than 5MB');
-      return;
-    }
-
-    setUploadingAvatar(true);
-    uploadAvatarMutation.mutate(file);
   };
 
   const formatDate = (dateString: string) => {
@@ -209,52 +153,11 @@ export default function ProfilePage() {
           <div className="flex items-start space-x-6">
             {/* Avatar */}
             <div className="flex-shrink-0 relative">
-              <div className="relative group">
-                {user.avatar_url ? (
-                  <img
-                    src={user.avatar_url}
-                    alt={user.full_name || user.username}
-                    className="w-20 h-20 rounded-full object-cover"
-                  />
-                ) : (
-                  <div className="w-20 h-20 rounded-full bg-gray-200 flex items-center justify-center">
-                    <span className="text-2xl font-bold text-gray-600">
-                      {(user.full_name || user.username).charAt(0).toUpperCase()}
-                    </span>
-                  </div>
-                )}
-                
-                {/* Upload overlay */}
-                <div 
-                  onClick={handleAvatarClick}
-                  className="absolute inset-0 bg-black bg-opacity-50 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                >
-                  {uploadingAvatar ? (
-                    <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  ) : (
-                    <CameraIcon className="w-6 h-6 text-white" />
-                  )}
-                </div>
-              </div>
-              
-              {/* Hidden file input */}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleFileChange}
-                className="hidden"
-                disabled={uploadingAvatar}
+              <AvatarUpload
+                currentAvatarUrl={user.avatar_url}
+                userName={user.full_name || user.username}
+                size="lg"
               />
-              
-              {/* Upload button for mobile/accessibility */}
-              <button
-                onClick={handleAvatarClick}
-                disabled={uploadingAvatar}
-                className="mt-2 text-xs text-blue-600 hover:text-blue-800 underline disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {uploadingAvatar ? 'Uploading...' : 'Change Avatar'}
-              </button>
             </div>
 
             {/* Profile Details */}

@@ -31,6 +31,7 @@ redis
 # Additional utilities
 aiofiles
 python-dateutil
+boto3  # AWS S3 integration
 
 # Payment processing
 stripe

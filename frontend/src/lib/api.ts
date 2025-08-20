@@ -640,6 +640,138 @@ class ApiClient {
     await this.client.delete<ApiResponse>(`/v1/ai/chat/sessions/${sessionId}`);
   }
 
+  // ===== S3 Upload Methods =====
+  
+  async uploadFileToS3(
+    file: File,
+    options: {
+      folder?: string;
+      description?: string;
+      category?: string;
+      tags?: string[];
+      is_public?: boolean;
+    } = {}
+  ): Promise<{
+    success: boolean;
+    file_id: number;
+    file_key: string;
+    public_url: string;
+    s3_url: string;
+    bucket: string;
+    size: number;
+    content_type: string;
+    checksum: string;
+    upload_duration: number;
+    metadata: Record<string, any>;
+    created_at: string;
+  }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('folder', options.folder || 'uploads');
+    
+    if (options.description) {
+      formData.append('description', options.description);
+    }
+    
+    if (options.category) {
+      formData.append('category', options.category);
+    }
+    
+    if (options.tags && options.tags.length > 0) {
+      formData.append('tags', options.tags.join(','));
+    }
+    
+    formData.append('is_public', String(options.is_public || false));
+
+    const response = await this.client.post('/v1/s3/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+
+    return response.data;
+  }
+
+  async uploadAvatar(file: File): Promise<{
+    success: boolean;
+    file_id: number;
+    file_key: string;
+    public_url: string;
+    user_id: number;
+    old_avatar_deleted: boolean;
+    created_at: string;
+  }> {
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      throw new Error('Please select an image file');
+    }
+
+    // Validate file size (5MB limit)
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error('File size must be less than 5MB');
+    }
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await this.client.post('/v1/s3/upload-avatar', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+
+    return response.data;
+  }
+
+  async getCurrentAvatar(): Promise<{ avatar_url: string | null }> {
+    const response = await this.client.get('/v1/s3/avatar');
+    return response.data;
+  }
+
+  async listS3Files(options: {
+    folder?: string;
+    limit?: number;
+  } = {}): Promise<{
+    success: boolean;
+    files: Array<{
+      file_id: number;
+      file_key: string;
+      original_filename: string;
+      public_url: string;
+      file_size: number;
+      file_type: string;
+      created_at: string;
+    }>;
+    total_count: number;
+  }> {
+    const params = new URLSearchParams();
+    if (options.folder) params.append('folder', options.folder);
+    if (options.limit) params.append('limit', String(options.limit));
+
+    const response = await this.client.get(`/v1/s3/files?${params.toString()}`);
+    return response.data;
+  }
+
+  async deleteS3File(fileKey: string): Promise<{
+    success: boolean;
+    message: string;
+    file_key: string;
+    deleted_at: string;
+  }> {
+    const response = await this.client.delete(`/v1/s3/file/${encodeURIComponent(fileKey)}`);
+    return response.data;
+  }
+
+  async checkS3Health(): Promise<{
+    status: string;
+    service: string;
+    bucket: string;
+    region: string;
+  }> {
+    const response = await this.client.get('/v1/s3/health');
+    return response.data;
+  }
+
   // Utility methods
   isAuthenticated(): boolean {
     return !!this.accessToken;
