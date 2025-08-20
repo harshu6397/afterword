@@ -39,7 +39,7 @@ class Config:
     DB_USERNAME = get_env_variable("DB_USERNAME")
     DB_PASSWORD = get_env_variable("DB_PASSWORD")
     DB_DATABASE = get_env_variable("DB_DATABASE")
-    DB_PORT = int(get_env_variable("DB_PORT", "3306"))
+    DB_PORT = int(get_env_variable("DB_PORT", "5432"))
     
     # JWT settings
     JWT_SECRET_KEY = get_env_variable("JWT_SECRET_KEY")

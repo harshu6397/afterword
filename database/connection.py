@@ -3,18 +3,19 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 from core.config import config
 import logging
+import os
 
 logger = logging.getLogger(__name__)
 
 # Database URL construction
-DATABASE_URL = f"mysql+pymysql://{config.DB_USERNAME}:{config.DB_PASSWORD}@{config.DB_HOST}:{config.DB_PORT}/{config.DB_DATABASE}"
+DATABASE_URL = os.getenv("POSTGRES_URL") or f"postgresql://{config.DB_USERNAME}:{config.DB_PASSWORD}@{config.DB_HOST}:{config.DB_PORT}/{config.DB_DATABASE}"
 
 # Create SQLAlchemy engine
 engine = create_engine(
     DATABASE_URL,
     pool_pre_ping=True,
     pool_recycle=300,
-    echo=config.ENV != "development"  # Enable SQL logging in development
+    echo=False
 )
 
 # Create SessionLocal class

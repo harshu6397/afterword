@@ -12,7 +12,7 @@ pydub
 # Database and ORM
 sqlalchemy
 alembic
-pymysql
+psycopg2-binary
 asyncpg
 
 # Authentication and Security
