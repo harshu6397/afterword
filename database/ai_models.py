@@ -2,6 +2,7 @@ from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, JSON, F
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from database.models import Base
+import datetime
 
 class AIChatSession(Base):
     __tablename__ = "ai_chat_sessions"
@@ -11,8 +12,8 @@ class AIChatSession(Base):
     content_id = Column(Integer, ForeignKey("contents.id", ondelete="CASCADE"), nullable=True)
     session_title = Column(String(200), nullable=True)
     context_data = Column(JSON, nullable=True)  # Store content context, page type, etc.
-    created_at = Column(DateTime(timezone=True), default=func.now())
-    updated_at = Column(DateTime(timezone=True), default=func.now(), onupdate=func.now())
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
     is_active = Column(Boolean, default=True)
     
     # Relationships
@@ -29,7 +30,7 @@ class AIChatMessage(Base):
     is_user_message = Column(Boolean, default=True, nullable=False)
     message_type = Column(String(50), default="text")  # text, image, file, etc.
     message_metadata = Column(JSON)  # Store additional message metadata
-    generated_at = Column(DateTime(timezone=True), default=func.now())
+    created_at = Column(DateTime, default=func.now())
     
     # Relationships
     session = relationship("AIChatSession", back_populates="messages")
@@ -42,7 +43,7 @@ class AIInsightsHistory(Base):
     content_id = Column(Integer, ForeignKey("contents.id", ondelete="CASCADE"), nullable=False)
     insights_data = Column(JSON, nullable=False)  # Store generated insights
     insight_type = Column(String(50), nullable=False)  # key_points, action_items, etc.
-    timestamp = Column(DateTime(timezone=True), default=func.now())
+    generated_at = Column(DateTime, default=datetime.datetime.utcnow)
     
     # Relationships
     user = relationship("User")
@@ -58,8 +59,8 @@ class AIQuizHistory(Base):
     quiz_settings = Column(JSON, nullable=True)  # Store quiz preferences
     user_responses = Column(JSON, nullable=True)  # Store user answers if taken
     score = Column(Integer, nullable=True)  # Score if quiz was completed
-    completed_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(DateTime(timezone=True), default=func.now())
+    completed_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
     
     # Relationships
     user = relationship("User")
@@ -73,7 +74,7 @@ class AISearchHistory(Base):
     search_query = Column(String(500), nullable=False)
     search_context = Column(JSON, nullable=True)  # Content context that influenced search
     search_results = Column(JSON, nullable=True)  # Store search results
-    created_at = Column(DateTime(timezone=True), default=func.now())
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
     
     # Relationships
     user = relationship("User")

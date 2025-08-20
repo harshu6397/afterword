@@ -315,7 +315,7 @@ def upgrade() -> None:
     sa.Column('is_user_message', sa.Boolean(), nullable=False),
     sa.Column('message_type', sa.String(length=50), nullable=True),
     sa.Column('message_metadata', sa.JSON(), nullable=True),
-    sa.Column('generated_at', sa.DateTime(timezone=True), nullable=True),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=True),
     sa.ForeignKeyConstraint(['session_id'], ['ai_chat_sessions.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )

@@ -15,7 +15,8 @@ engine = create_engine(
     DATABASE_URL,
     pool_pre_ping=True,
     pool_recycle=300,
-    echo=False
+    echo=False,  # Disable SQL logging
+    logging_name=None  # Disable logging name
 )
 
 # Create SessionLocal class
