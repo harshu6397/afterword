@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import and_
 from database.models import ContentFolder, Content
 from api.utils.logger import logger
-from datetime import datetime
+from datetime import datetime, timezone
 import re
 
 
@@ -207,7 +207,7 @@ class FolderController:
             
             # Soft delete the folder
             folder.is_deleted = True
-            folder.deleted_at = datetime.now()
+            folder.deleted_at = datetime.now(timezone.utc)
             folder.deleted_by = user_id
             
             # Also soft delete all contents in the folder
@@ -216,7 +216,7 @@ class FolderController:
                 Content.is_deleted == False
             ).update({
                 "is_deleted": True,
-                "deleted_at": datetime.now(),
+                "deleted_at": datetime.now(timezone.utc),
                 "deleted_by": user_id
             })
             

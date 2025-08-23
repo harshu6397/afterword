@@ -24,6 +24,7 @@ import { AIChatModal } from '../components/ai/AIChatModal';
 import { WebSearchModal } from '../components/ai/WebSearchModal';
 import { QuizGeneratorModal } from '../components/ai/QuizGeneratorModal';
 import { InsightsModal } from '../components/ai/InsightsModal';
+import { MarkdownEditorModal } from '../components/modals/MarkdownEditorModal';
 import { useConfirmation } from '../hooks/useConfirmation';
 import { apiClient } from '../lib/api';
 import {
@@ -154,13 +155,14 @@ export default function ContentDetailPage() {
     },
   });
 
-  const handleSave = () => {
-    if (!content || !editedContent.trim()) return;
+  const handleSaveFromModal = (newContent: string) => {
+    if (!content) return;
     
     updateContentMutation.mutate({
       contentId: content.id,
-      data: { generated_content: editedContent },
+      data: { generated_content: newContent },
     });
+    setIsEditing(false);
   };
 
   const handleDelete = () => {
@@ -264,11 +266,6 @@ export default function ContentDetailPage() {
     setEditedContent(content?.generated_content || '');
   };
 
-  const cancelEditing = () => {
-    setIsEditing(false);
-    setEditedContent('');
-  };
-
   // Handle AI Assistant actions with content context
   const handleAIAction = (action: string) => {
     console.log('AI Action triggered:', action, 'Content context:', content);
@@ -349,19 +346,17 @@ export default function ContentDetailPage() {
           </button>
           
           <div className="flex items-center space-x-2">
-            {!isEditing && (
-              <>
-                <button
-                  onClick={startEditing}
-                  className="btn-secondary flex items-center"
-                  disabled={content.status === 'processing'}
-                >
-                  <PencilIcon className="h-4 w-4 mr-1" />
-                  Edit
-                </button>
-                
-                <div className="relative group">
-                  <button className="btn-secondary flex items-center">
+            <button
+              onClick={startEditing}
+              className="btn-secondary flex items-center"
+              disabled={content.status === 'processing'}
+            >
+              <PencilIcon className="h-4 w-4 mr-1" />
+              Edit
+            </button>
+            
+            <div className="relative group">
+              <button className="btn-secondary flex items-center">
                     <DocumentArrowDownIcon className="h-4 w-4 mr-1" />
                     Export
                   </button>
@@ -418,26 +413,6 @@ export default function ContentDetailPage() {
                   <TrashIcon className="h-4 w-4 mr-1" />
                   Delete
                 </button>
-              </>
-            )}
-            
-            {isEditing && (
-              <>
-                <button
-                  onClick={handleSave}
-                  className="btn-primary"
-                  disabled={updateContentMutation.isPending || !editedContent.trim()}
-                >
-                  {updateContentMutation.isPending ? 'Saving...' : 'Save Changes'}
-                </button>
-                <button
-                  onClick={cancelEditing}
-                  className="btn-secondary"
-                >
-                  Cancel
-                </button>
-              </>
-            )}
           </div>
         </div>
 
@@ -493,22 +468,13 @@ export default function ContentDetailPage() {
         <div className="card mb-6">
           <h2 className="text-lg font-semibold text-gray-900 mb-4">Content</h2>
           
-          {isEditing ? (
-            <textarea
-              value={editedContent}
-              onChange={(e) => setEditedContent(e.target.value)}
-              className="w-full h-96 p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-              placeholder="Edit your content here..."
-            />
-          ) : (
-            <div className="prose prose-lg max-w-none">
-              <ReactMarkdown 
-                remarkPlugins={[remarkGfm]}
-              >
-                {content.generated_content || 'No content available'}
-              </ReactMarkdown>
-            </div>
-          )}
+          <div className="prose prose-lg max-w-none">
+            <ReactMarkdown 
+              remarkPlugins={[remarkGfm]}
+            >
+              {content.generated_content || 'No content available'}
+            </ReactMarkdown>
+          </div>
         </div>
 
         {/* Version History */}
@@ -633,6 +599,16 @@ export default function ContentDetailPage() {
             contentText: content.generated_content,
             contentId: content.id
           }}
+        />
+
+        {/* Markdown Editor Modal */}
+        <MarkdownEditorModal
+          isOpen={isEditing}
+          onClose={() => setIsEditing(false)}
+          initialContent={editedContent}
+          onSave={handleSaveFromModal}
+          title={`Edit: ${content.title}`}
+          isLoading={updateContentMutation.isPending}
         />
 
         {/* Floating AI Assistant - Only show on content pages */}

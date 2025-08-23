@@ -50,7 +50,18 @@ export function ShareModal({ isOpen, onClose, contentId, contentTitle }: ShareMo
       queryClient.invalidateQueries({ queryKey: ['share-links'] });
     },
     onError: (error: any) => {
-      toast.error(error.message || 'Failed to create share link');
+      let errorMessage = 'Failed to create share link';
+      
+      // Extract error message from different possible locations
+      if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error.response?.data?.detail) {
+        errorMessage = error.response.data.detail;
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      toast.error(errorMessage);
     },
   });
 

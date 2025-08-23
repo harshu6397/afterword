@@ -14,7 +14,7 @@ from api.utils.logger import logger
 import mimetypes
 import hashlib
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 
 class S3Service:
@@ -113,7 +113,7 @@ class S3Service:
                         
                         # Mark as deleted in database
                         upload.is_deleted = True
-                        upload.deleted_at = datetime.now()
+                        upload.deleted_at = datetime.now(timezone.utc)
                         deleted_keys.append(upload.file_key)
                         
                     except ClientError as e:

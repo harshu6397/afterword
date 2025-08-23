@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from database.models import ShareLink, ShareLinkType, Content
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import secrets
 import bcrypt
 from typing import Optional
@@ -35,7 +35,7 @@ class ShareController:
         # Calculate expiration date
         expires_at = None
         if link_type == "TEMPORARY" and expires_in_hours:
-            expires_at = datetime.now() + timedelta(hours=expires_in_hours)
+            expires_at = datetime.now(timezone.utc) + timedelta(hours=expires_in_hours)
         
         # Hash password if provided
         password_hash = None
@@ -111,7 +111,7 @@ class ShareController:
             raise ValueError("Share link not found or inactive")
         
         # Check expiration
-        if share_link.expires_at and datetime.now() > share_link.expires_at:
+        if share_link.expires_at and datetime.now(timezone.utc) > share_link.expires_at:
             raise ValueError("Share link has expired")
         
         # Check view limit
@@ -128,7 +128,7 @@ class ShareController:
         
         # Update access tracking
         share_link.current_views += 1
-        share_link.last_accessed_at = datetime.now()
+        share_link.last_accessed_at = datetime.now(timezone.utc)
         db.commit()
         
         content = share_link.content
@@ -176,7 +176,7 @@ class ShareController:
         
         if expires_in_hours is not None:
             if expires_in_hours > 0:
-                share_link.expires_at = datetime.now() + timedelta(hours=expires_in_hours)
+                share_link.expires_at = datetime.now(timezone.utc) + timedelta(hours=expires_in_hours)
             else:
                 share_link.expires_at = None
         
@@ -216,7 +216,7 @@ class ShareController:
         
         # Soft delete the share link
         share_link.is_deleted = True
-        share_link.deleted_at = datetime.now()
+        share_link.deleted_at = datetime.now(timezone.utc)
         share_link.deleted_by = user_id
         
         db.commit()
