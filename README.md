@@ -1,119 +1,162 @@
-# yt-notes Backend-24
+# YT Notes Backend-24
+
+YT Notes is a full-stack application designed to help users manage and organize their YouTube-related notes, tasks, and activities. It includes a **FastAPI backend** and a **React frontend**, with features like content generation, collaboration, and premium-tier functionalities.
+
+---
 
 ## Prerequisites
-- Install conda environment manager
-- Python 3.11
+
+- **Conda Environment Manager** (for managing Python environments)
+- **Python 3.11**
+- **Docker** (optional, for containerized development and deployment)
+
+---
 
 ## Installation
 
-### Setting up the Conda environment
-To run this project, you need to create a Conda environment named "yt-notes" with Python 3.11. You can do this by running the following command:
+### 1. Setting up the Conda Environment
+To run this project, create a Conda environment named `yt-notes` with Python 3.11:
 
-**Set Up Conda Environment**:
-- Create a new Conda environment:
+```bash
+# Create a new Conda environment
+conda create -n yt-notes python=3.11 -y
+
+# Activate the environment
+conda activate yt-notes
+```
+
+### 2. Installing Dependencies
+Ensure you are in the project's root directory, then install the required dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Setting up Environment Variables
+- Copy the example `.env` file and rename it to `.env`:
+  ```bash
+  mv .env.example .env
   ```
-  conda create -n yt-notes python=3.11 -y
+- Update the `.env` file with your environment-specific variables (e.g., database credentials, API keys).
+
+---
+
+## Running the Application
+
+### 1. Start the Development Server
+To start the FastAPI backend, ensure your `yt-notes` Conda environment is activated, then run:
+
+```bash
+uvicorn main:app --reload --port 5000
+```
+
+The backend will be available at: [http://localhost:5000](http://localhost:5000)
+
+### 2. Setting up the Database (Optional)
+If you are using MySQL as the database, follow these steps:
+
+- Create a database named `yt-notes` in MySQL:
+  ```sql
+  CREATE DATABASE yt-notes;
   ```
-- Activate the environment:
+- Update the `.env` file with the following:
+  ```env
+  MYSQL_HOST=localhost
+  MYSQL_DATABASE=yt-notes
+  MYSQL_USER=root
+  MYSQL_PASSWORD=your-mysql-password
   ```
-  conda activate yt-notes
+- Run Alembic migrations to create the necessary tables:
+  ```bash
+  alembic upgrade head
   ```
 
-### Installing dependencies
-Ensure you are in the project's root directory, and install the required dependencies by running:
+---
 
+## Features
+
+### Current Features
+1. **Login/Signup** with email and password (includes email verification).
+2. **Google Authentication** integration.
+3. **Firebase Integration** for user authentication and authorization.
+4. **Storage** of notes/blogs/articles using Firebase.
+5. **Improved UI/UX** with rate limiting for better user experience.
+
+### Premium Features (Planned)
+1. **GPU-Accelerated Content Generation** for faster processing.
+2. **Translation** of notes/blogs/articles into multiple languages.
+3. **Unlimited Content Generation** for premium users.
+4. **Custom Persona-Based Content** tailored to user preferences.
+5. **Integration with Platforms** like Medium, dev.to, and Hashnode.
+6. **Public and Private Modes** for content visibility.
+7. **Collaboration** with friends on shared content.
+8. **Batch Processing** for multiple YouTube videos or playlists.
+9. **Rich Content Editor** for advanced formatting.
+
+---
+
+## Pricing Tiers
+
+### Tier 0 – Free
+- **Price:** $0/month
+- **Features:**
+  - Up to 5 video/day content generations.
+  - Basic editor for note/blog/article creation.
+  - No translation, customization, or advanced integrations.
+
+### Tier 1 – Essential
+- **Price:** $5/month
+- **Features:**
+  - GPU-accelerated content generation.
+  - Unlimited content generation.
+  - Public & private modes for content visibility.
+  - Full-featured editor for formatting and revisions.
+
+### Tier 2 – Advanced
+- **Price:** $10/month
+- **Features:**
+  - All Tier 1 features.
+  - Translation capabilities.
+  - Customized content generation.
+  - Content sharing with friends or colleagues.
+
+### Tier 3 – Premium
+- **Price:** $15/month
+- **Features:**
+  - All Tier 1 & Tier 2 features.
+  - Integration with Medium, dev.to, and Hashnode.
+  - Collaborative editing with friends or team members.
+  - Parallel YouTube video content generation.
+  - Complete YouTube playlist processing.
+
+---
+
+## Development with Docker (Optional)
+
+### 1. Build and Run the Application
+To run the application in a containerized environment, use Docker Compose:
+
+```bash
+docker-compose up --build
 ```
-    pip install -r requirements.txt
-```
 
-### Modify File:
-- Replace .env.example with .env file and add the used environment variables.
-```
-    mv .env.example .env
-```
+### 2. Access the Application
+- **Frontend:** [http://localhost:3000](http://localhost:3000)
+- **Backend API:** [http://localhost:8000](http://localhost:8000)
+- **API Documentation:** [http://localhost:8000/docs](http://localhost:8000/docs)
 
-## Start the development server for api
-To start the application, ensure your `yt-notes` Conda environment is activated
+---
 
-- Run the FastApi App:
+## Contribution Guidelines
 
-```
-    uvicorn main:app --reload --port 5000
-```
+We welcome contributions to improve YT Notes! Please follow these steps:
 
-### Setting up the mysql database and alembic migration (optional)
-- Create a database name yt-notes in mysql shell
-```
-    create database community_chatbot;
-```
+1. Fork the repository.
+2. Create a new branch for your feature or bug fix.
+3. Submit a pull request with a detailed description of your changes.
 
-- modify the .env file and paste the below
-```
-    MYSQL_HOST=localhost
-    MYSQL_DATABASE=community_chatbot
-    MYSQL_USER=root
-    MYSQL_PASSWORD=your-mysql-password
-```
+---
 
-- Run the migration to create all table
-```
-    alembic upgrade head
-```
+## License
 
-Features to add:
-1. login/signup with email and password with email verification, google
-2. Integarte firebase for the user authentication and authorization
-3. Use firebase for the storage of the notes/blogs/articles
-4. imporve the UI/UX of the application and add rate limiting
-
-After this we'll work on the below premium features
-
-Premium Featurws:
-
-- GPU generated notes/blogs/articles (Speed)
-- translation of notes/blogs/articles to different languages
-- Unlimenited notes/blogs/articles generation
-- Customized notes/blogs/articles generation (By providing the custom persona to the model)
-- Medium api post notes/blogs/articles to medium, dev.to, hashnode, etc
-- Public and private notes/blogs/articles
-- Share notes/blogs/articles with friends
-- Collaborate with friends on notes/blogs/articles
-- multiple youtube video notes/blogs/articles generation in parallel
-- complete youtube playlist notes/blogs/articles generation
-- Notes/blogs/articles editor
-
-
-Tier 0 – Free
-Price: $0/month
-
-Content Generation Model: Uses the Ollama model only.
-Rate Limiting: Up to 5 video/day content generations.
-Core Editor Access: A simplified built-in editor for basic note/blog/article creation.
-Limitations: No translation, customization, or advanced integrations.
-Upgrade Notice: To access advanced features (such as GPU-accelerated processing, multiple languages, and higher video limits), users must upgrade to a paid plan.
-
-Tier 1 – Essential
-Price: $5/month
-
-GPU-Accelerated Generation: Fast note/blog/article creation powered by GPUs.
-Unlimited Content Generation: Generate as many notes, blogs, or articles as you need.
-Public & Private Modes: Control the visibility of your content.
-Integrated Editor: A full-featured editor for formatting and quick revisions.
-
-Tier 2 – Advanced
-Price: $10/month
-
-All Tier 1 Features, Plus:
-Translation Capabilities: Automatically translate your content into multiple languages.
-Customized Content Generation: Create content tailored to a custom persona provided by you.
-Content Sharing: Easily share your notes/blogs/articles with friends or colleagues.
-Note: Advanced content generation beyond the basic Ollama model is available only in the paid plans, encouraging free users to upgrade as their needs grow.
-
-Tier 3 – Premium
-Price: $15/month
-
-All Tier 1 & Tier 2 Features, Plus:
-Medium API Posting Integration: Automatically post your content to Medium, dev.to, Hashnode, and similar platforms.
-Collaborative Editing: Work in real time with friends or team members on shared content.
-Parallel YouTube Video Content Generation: Generate notes/blogs/articles for multiple YouTube videos simultaneously.
-Complete YouTube Playlist Generation: Process an entire playlist to create comprehensive notes or articles.
+This project is licensed under the MIT License. See the `LICENSE` file for details.
