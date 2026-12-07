@@ -21,7 +21,7 @@ def get_optional_env_variable(var_name, default=None):
 class Config:
     # Static settings
     APP_CONFIG = {
-        "TITLE": "YT-Notes Backend APIs",
+        "TITLE": "Afterword Backend APIs",
         "DESCRIPTION": "AI-powered YouTube video content generation platform",
         "VERSION": "1.0.0",
     }

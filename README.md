@@ -1,6 +1,8 @@
-# YT-Notes
+<p align="center"><img src="docs/logo.svg" alt="Afterword" width="320"></p>
 
-**Turn any YouTube video into study notes, a blog post or an article.** Paste a link, pick a format, and YT-Notes downloads the audio, transcribes it with OpenAI's speech-to-text model and writes structured content with GPT, grounded in what the video actually says.
+# Afterword
+
+**Turn any YouTube video into study notes, a blog post or an article.** Paste a link, pick a format, and Afterword downloads the audio, transcribes it with OpenAI's speech-to-text model and writes structured content with GPT, grounded in what the video actually says.
 
 ![A notes page generated from IBM Technology's "How Large Language Models Work"](docs/screenshot.jpg)
 
@@ -64,8 +66,8 @@ Design choices worth noting:
 You need Docker and an OpenAI API key.
 
 ```bash
-git clone https://github.com/harshu6397/yt-notes.git
-cd yt-notes
+git clone https://github.com/harshu6397/afterword.git
+cd afterword
 cp .env.example .env          # then set OPENAI_API_KEY and JWT_SECRET_KEY
 docker compose up -d --build
 docker compose exec backend alembic upgrade head
@@ -82,6 +84,8 @@ docker compose exec postgres psql -U postgres -d yt_notes \
 ```
 
 If ports 5432, 6379, 8000 or 3000 are already taken, remap them in a `docker-compose.override.yml` (it is gitignored).
+
+The app and this repository were called YT-Notes / `yt-notes` before (GitHub redirects the old URL). Internal names such as the Docker services and the `yt_notes` database are unchanged.
 
 ## Configuration
 

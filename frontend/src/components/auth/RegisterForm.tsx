@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link } from 'react-router-dom';
-import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline';
+import { ArrowRight, AtSign, Lock, Mail, ShieldCheck, User } from 'lucide-react';
+import { AuthField } from './AuthField';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { getErrorMessage } from '../../utils/helpers';
@@ -38,8 +38,6 @@ interface RegisterFormProps {
 
 export function RegisterForm({ onSuccess }: RegisterFormProps) {
   const { register: registerUser } = useAuth();
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
@@ -101,182 +99,76 @@ export function RegisterForm({ onSuccess }: RegisterFormProps) {
   const passwordStrength = getPasswordStrength(password || '');
 
   return (
-    <div className="w-full max-w-md mx-auto">
-      <div className="card">
-        <div className="text-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-900">Create your account</h2>
-          <p className="text-gray-600 mt-2">Start transforming YouTube videos today</p>
-        </div>
-
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-              Email address <span className="text-red-500">*</span>
-            </label>
-            <input
-              {...register('email')}
-              type="email"
-              id="email"
-              className="input-field"
-              placeholder="Enter your email"
-              disabled={isSubmitting}
-            />
-            {errors.email && (
-              <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
-              Username <span className="text-red-500">*</span>
-            </label>
-            <input
-              {...register('username')}
-              type="text"
-              id="username"
-              className="input-field"
-              placeholder="Choose a username"
-              disabled={isSubmitting}
-            />
-            {errors.username && (
-              <p className="mt-1 text-sm text-red-600">{errors.username.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="full_name" className="block text-sm font-medium text-gray-700 mb-1">
-              Full name
-            </label>
-            <input
-              {...register('full_name')}
-              type="text"
-              id="full_name"
-              className="input-field"
-              placeholder="Enter your full name (optional)"
-              disabled={isSubmitting}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-              Password <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <input
-                {...register('password')}
-                type={showPassword ? 'text' : 'password'}
-                id="password"
-                className="input-field pr-10"
-                placeholder="Create a strong password"
-                disabled={isSubmitting}
-              />
-              <button
-                type="button"
-                className="absolute inset-y-0 right-0 flex items-center pr-3"
-                onClick={() => setShowPassword(!showPassword)}
-                disabled={isSubmitting}
-              >
-                {showPassword ? (
-                  <EyeSlashIcon className="h-5 w-5 text-gray-400" />
-                ) : (
-                  <EyeIcon className="h-5 w-5 text-gray-400" />
-                )}
-              </button>
-            </div>
-            {password && (
-              <div className="mt-2">
-                <div className="flex items-center space-x-2">
-                  <div className="flex-1 bg-gray-200 rounded-full h-2">
-                    <div
-                      className={`h-2 rounded-full transition-all duration-300 ${passwordStrength.color}`}
-                      style={{ width: `${(passwordStrength.strength / 6) * 100}%` }}
-                    />
-                  </div>
-                  <span className="text-sm text-gray-600">{passwordStrength.label}</span>
-                </div>
-              </div>
-            )}
-            {errors.password && (
-              <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-1">
-              Confirm password <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <input
-                {...register('confirmPassword')}
-                type={showConfirmPassword ? 'text' : 'password'}
-                id="confirmPassword"
-                className="input-field pr-10"
-                placeholder="Confirm your password"
-                disabled={isSubmitting}
-              />
-              <button
-                type="button"
-                className="absolute inset-y-0 right-0 flex items-center pr-3"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                disabled={isSubmitting}
-              >
-                {showConfirmPassword ? (
-                  <EyeSlashIcon className="h-5 w-5 text-gray-400" />
-                ) : (
-                  <EyeIcon className="h-5 w-5 text-gray-400" />
-                )}
-              </button>
-            </div>
-            {errors.confirmPassword && (
-              <p className="mt-1 text-sm text-red-600">{errors.confirmPassword.message}</p>
-            )}
-          </div>
-
-          <div>
-            <label htmlFor="bio" className="block text-sm font-medium text-gray-700 mb-1">
-              Bio
-            </label>
-            <textarea
-              {...register('bio')}
-              id="bio"
-              rows={3}
-              className="input-field resize-none"
-              placeholder="Tell us a bit about yourself (optional)"
-              disabled={isSubmitting}
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full btn-primary flex items-center justify-center"
-          >
-            {isSubmitting && <div className="loading-spinner mr-2" />}
-            {isSubmitting ? 'Creating account...' : 'Create account'}
-          </button>
-        </form>
-
-        <div className="mt-6 text-center">
-          <p className="text-sm text-gray-600">
-            Already have an account?{' '}
-            <Link to="/login" className="text-primary-600 hover:text-primary-500 font-medium">
-              Sign in
-            </Link>
-          </p>
-        </div>
-
-        <div className="mt-4 text-xs text-gray-500 text-center">
-          By creating an account, you agree to our{' '}
-          <Link to="/terms" className="text-primary-600 hover:text-primary-500">
-            Terms of Service
-          </Link>{' '}
-          and{' '}
-          <Link to="/privacy" className="text-primary-600 hover:text-primary-500">
-            Privacy Policy
-          </Link>
-          .
-        </div>
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+      <AuthField
+        {...register('email')}
+        id="email"
+        type="email"
+        label="Email"
+        icon={<Mail />}
+        placeholder="you@example.com"
+        autoComplete="email"
+        disabled={isSubmitting}
+        error={errors.email?.message}
+      />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <AuthField
+          {...register('username')}
+          id="username"
+          label="Username"
+          icon={<AtSign />}
+          placeholder="harsh"
+          autoComplete="username"
+          disabled={isSubmitting}
+          error={errors.username?.message}
+        />
+        <AuthField
+          {...register('full_name')}
+          id="full_name"
+          label="Name (optional)"
+          icon={<User />}
+          placeholder="Your name"
+          autoComplete="name"
+          disabled={isSubmitting}
+        />
       </div>
-    </div>
+      <AuthField
+        {...register('password')}
+        id="password"
+        label="Password"
+        icon={<Lock />}
+        revealable
+        placeholder="8+ characters, with A–Z, a–z and 0–9"
+        autoComplete="new-password"
+        disabled={isSubmitting}
+        error={errors.password?.message}
+        hint={password ? (
+          <div className="mt-2 flex items-center gap-3" aria-live="polite">
+            <div className="flex flex-1 gap-1">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <span key={n} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${n <= passwordStrength.strength ? passwordStrength.color : 'bg-gray-200'}`} />
+              ))}
+            </div>
+            <span className="w-14 text-right text-xs font-medium text-gray-600">{passwordStrength.label}</span>
+          </div>
+        ) : null}
+      />
+      <AuthField
+        {...register('confirmPassword')}
+        id="confirmPassword"
+        label="Confirm password"
+        icon={<ShieldCheck />}
+        revealable
+        placeholder="Type it again"
+        autoComplete="new-password"
+        disabled={isSubmitting}
+        error={errors.confirmPassword?.message}
+      />
+      <button type="submit" disabled={isSubmitting} className="btn-primary group flex w-full items-center justify-center gap-2 py-3.5 text-[15px]">
+        {isSubmitting ? <span className="loading-spinner" /> : null}
+        {isSubmitting ? 'Creating account…' : 'Create free account'}
+        {!isSubmitting && <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />}
+      </button>
+    </form>
   );
 }

@@ -241,7 +241,7 @@ export default function SharedContentPage() {
 
         {/* Footer */}
         <div className="text-center mt-8 text-sm text-gray-500">
-          <p>This content was shared using YT Notes</p>
+          <p>This content was shared using Afterword</p>
         </div>
       </div>
     </div>

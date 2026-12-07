@@ -130,7 +130,7 @@ class ContentExportService:
             
             # Set document properties
             doc.core_properties.title = content.title
-            doc.core_properties.author = "YT-Notes"
+            doc.core_properties.author = "Afterword"
             doc.core_properties.created = content.created_at
             
             # Title

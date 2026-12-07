@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { 
   CreditCardIcon, 
@@ -221,7 +222,7 @@ export function BillingManagement() {
                   <div className="flex items-center space-x-4 text-blue-200 text-xs mt-2">
                     <span>Status: {activeSubscription.status?.charAt(0).toUpperCase() + activeSubscription.status?.slice(1)}</span>
                     {activeSubscription.cancel_at_period_end && (
-                      <span className="text-yellow-200">⚠️ Cancels at period end</span>
+                      <span className="flex items-center gap-1 text-yellow-200"><AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> Cancels at period end</span>
                     )}
                   </div>
                 )}
