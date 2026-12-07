@@ -4,6 +4,7 @@ from typing import List
 from database.connection import get_db
 from api.controllers.content_controller import content_controller
 from api.handlers.response_handler import success
+from api.services.transcribe_video_service import TranscriptionError
 from api.schemas.content_schemas import (
     ContentGenerationRequest, EditContentRequest, ContentUpdateRequest, ContentResponse, 
     ContentListItem, ContentDetail
@@ -77,6 +78,8 @@ def generate_content(
             data=result,
             status_code=status.HTTP_201_CREATED
         )
+    except TranscriptionError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

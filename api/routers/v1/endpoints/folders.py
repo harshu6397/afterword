@@ -10,6 +10,7 @@ from api.services.subscription_limit_service import subscription_limit_service
 from api.services.rate_limit_service import rate_limit_service
 from api.schemas.folder_schemas import FolderListItem, FolderDetail, GenerateVersionRequest
 from api.handlers.response_handler import success
+from api.services.transcribe_video_service import TranscriptionError
 from constants import app_constants
 
 router = APIRouter()
@@ -178,6 +179,8 @@ def generate_new_version_in_folder(
             status_code=status.HTTP_201_CREATED
         )
         
+    except TranscriptionError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

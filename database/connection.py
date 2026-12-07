@@ -9,6 +9,12 @@ logger = logging.getLogger(__name__)
 
 # Database URL construction
 DATABASE_URL = os.getenv("POSTGRES_URL") or f"postgresql://{config.DB_USERNAME}:{config.DB_PASSWORD}@{config.DB_HOST}:{config.DB_PORT}/{config.DB_DATABASE}"
+# Name the driver explicitly: SQLAlchemy 2.1+ maps a bare postgresql:// to psycopg (v3),
+# but this project installs psycopg2.
+for prefix in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(prefix):
+        DATABASE_URL = "postgresql+psycopg2://" + DATABASE_URL[len(prefix):]
+        break
 
 # Create SQLAlchemy engine
 engine = create_engine(
