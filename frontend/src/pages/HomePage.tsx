@@ -370,7 +370,7 @@ function EndScreen() {
         </div>
         <div className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-sm text-[#ecebe6]/50">
           <span>Afterword · open source under the MIT licence</span>
-          <a href="https://github.com/harshu6397/yt-notes" className="hover:text-[#ecebe6]" target="_blank" rel="noreferrer">Source on GitHub ↗</a>
+          <a href="https://github.com/harshu6397/afterword" className="hover:text-[#ecebe6]" target="_blank" rel="noreferrer">Source on GitHub ↗</a>
         </div>
       </div>
     </footer>

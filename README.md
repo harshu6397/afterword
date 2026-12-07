@@ -66,8 +66,8 @@ Design choices worth noting:
 You need Docker and an OpenAI API key.
 
 ```bash
-git clone https://github.com/harshu6397/yt-notes.git
-cd yt-notes
+git clone https://github.com/harshu6397/afterword.git
+cd afterword
 cp .env.example .env          # then set OPENAI_API_KEY and JWT_SECRET_KEY
 docker compose up -d --build
 docker compose exec backend alembic upgrade head
@@ -85,7 +85,7 @@ docker compose exec postgres psql -U postgres -d yt_notes \
 
 If ports 5432, 6379, 8000 or 3000 are already taken, remap them in a `docker-compose.override.yml` (it is gitignored).
 
-The app was called YT-Notes before; the repository keeps that name, and internal names (Docker services, the `yt_notes` database) are unchanged.
+The app and this repository were called YT-Notes / `yt-notes` before (GitHub redirects the old URL). Internal names such as the Docker services and the `yt_notes` database are unchanged.
 
 ## Configuration
 
