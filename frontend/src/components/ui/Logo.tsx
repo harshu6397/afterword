@@ -1,24 +1,26 @@
 import { Link } from 'react-router-dom';
 
 /**
- * The Afterword mark: a play button that is also a fountain-pen nib (slit and
- * breather hole), over a highlighter stroke. Video in, writing out.
+ * The Afterword mark: a coral tile with a play button whose tip runs into three
+ * lines of text, the middle one highlighted. Video in, writing out.
+ * (Direction from Canva AI, redrawn as vector.)
  */
 export function LogoMark({ className = 'h-8 w-8' }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <rect width="64" height="64" rx="16" className="fill-[#16181d] dark:fill-[#ecebe6]" />
+      <rect width="64" height="64" rx="15" fill="#ff5a3c" />
       <path
-        d="M21.5 13.8 Q18.5 12.9 18.5 16.2 L18.5 47.8 Q18.5 51.1 21.5 50.2 C33.5 46.2 44.5 39.6 52.4 32.6 Q53.1 32 52.4 31.4 C44.5 24.4 33.5 17.8 21.5 13.8 Z"
-        fill="#ff5a3c"
-        className="origin-[35px_32px] transition-transform duration-300 group-hover:scale-[1.06]"
+        d="M13.5 20.5 Q13.5 18 15.7 19.2 L33 30 Q35 31.2 33 32.6 L15.7 43.6 Q13.5 44.9 13.5 42.3 Z"
+        fill="#fbf8f1"
+        className="transition-transform duration-300 group-hover:translate-x-[1.5px]"
       />
-      <path d="M51.6 32 H36.5" strokeWidth="2.2" strokeLinecap="round" className="stroke-[#16181d] dark:stroke-[#ecebe6]" />
-      <circle cx="33.4" cy="32" r="3.3" className="fill-[#16181d] dark:fill-[#ecebe6]" />
+      <rect x="36" y="20" width="16" height="4.2" rx="2.1" fill="#16181d" />
       <rect
-        x="14" y="53" width="36" height="4.2" rx="2.1" fill="#ffd84d" transform="rotate(-2 32 55)"
-        className="origin-left transition-transform duration-500 group-hover:scale-x-110"
+        x="34" y="27.2" width="20" height="9.6" rx="2.6" fill="#ffd84d"
+        className="origin-left transition-transform duration-500 group-hover:scale-x-[1.08]"
       />
+      <rect x="36" y="29.9" width="16" height="4.2" rx="2.1" fill="#16181d" />
+      <rect x="36" y="39.8" width="11" height="4.2" rx="2.1" fill="#16181d" />
     </svg>
   );
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { BarChart3, Gem } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -79,7 +80,7 @@ export default function DashboardPage() {
             <div className="absolute inset-0 bg-black opacity-10"></div>
             <div className="relative">
               <h1 className="text-3xl font-bold mb-2">
-                {getWelcomeMessage()}, {user?.full_name || user?.username}! 👋
+                {getWelcomeMessage()}, {user?.full_name || user?.username}
               </h1>
               <p className="text-blue-100 text-lg">
                 Ready to transform some YouTube videos into amazing content?
@@ -122,7 +123,7 @@ export default function DashboardPage() {
               <div className="p-3 bg-green-600 rounded-lg">
                 <DocumentTextIcon className="h-6 w-6 text-white" />
               </div>
-              <span className="text-2xl font-bold text-green-600">{totalContentCount}</span>
+              <span className="stat-num text-green-600">{totalContentCount}</span>
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">
               My Content
@@ -138,7 +139,7 @@ export default function DashboardPage() {
           >
             <div className="flex items-center justify-between mb-4">
               <div className="p-3 bg-purple-600 rounded-lg">
-                <span className="text-white font-bold text-lg">💎</span>
+                <Gem className="h-5 w-5 text-white" aria-hidden="true" />
               </div>
               {user?.subscription_tier === 'free' && (
                 <span className="text-blue-600 group-hover:text-blue-700 font-semibold text-sm">Upgrade →</span>
@@ -158,7 +159,7 @@ export default function DashboardPage() {
           >
             <div className="flex items-center justify-between mb-4">
               <div className="p-3 bg-yellow-600 rounded-lg">
-                <span className="text-white font-bold text-lg">📊</span>
+                <BarChart3 className="h-5 w-5 text-white" aria-hidden="true" />
               </div>
               <span className="text-yellow-600 group-hover:text-yellow-700 font-semibold text-sm">View →</span>
             </div>

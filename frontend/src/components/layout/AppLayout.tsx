@@ -131,7 +131,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                   {/* Beautiful Mobile Premium Banner */}
                   {user?.subscription_tier === 'free' ? (
                     <div className="mb-4">
-                      <div className="bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 text-white p-4 rounded-xl shadow-xl relative overflow-hidden group">
+                      <div className="bg-gradient-to-br from-violet-600 via-purple-600 to-blue-600 text-white p-4 rounded-xl shadow-xl relative overflow-hidden group">
                         {/* Decorative crown with sparkles */}
                         <div className="absolute -top-1 -right-1 opacity-30">
                           <svg className="w-8 h-8 text-yellow-300" fill="currentColor" viewBox="0 0 24 24">
@@ -241,7 +241,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                 {/* Beautiful Premium Banner */}
                 {user?.subscription_tier === 'free' ? (
                   <div className="mx-4 mb-4">
-                    <div className="bg-gradient-to-br from-violet-600 via-purple-600 to-fuchsia-600 text-white p-5 rounded-2xl shadow-xl relative overflow-hidden group hover:shadow-2xl transition-all duration-300">
+                    <div className="bg-gradient-to-br from-violet-600 via-purple-600 to-blue-600 text-white p-5 rounded-2xl shadow-xl relative overflow-hidden group hover:shadow-2xl transition-all duration-300">
                       {/* Animated background elements */}
                       <div className="absolute inset-0 bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                       
