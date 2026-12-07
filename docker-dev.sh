@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# YT-Notes Docker Development Script
+# Afterword Docker Development Script
 
 set -e
 
@@ -120,7 +120,7 @@ rebuild_service() {
 
 # Function to show help
 show_help() {
-    echo "YT-Notes Docker Development Script"
+    echo "Afterword Docker Development Script"
     echo ""
     echo "Usage: $0 [COMMAND]"
     echo ""

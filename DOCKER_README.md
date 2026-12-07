@@ -1,4 +1,4 @@
-# YT-Notes Docker Setup
+# Afterword Docker Setup
 
 This repository includes Docker configurations for both development and production environments.
 

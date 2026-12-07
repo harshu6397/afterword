@@ -3,10 +3,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import { useEffect } from 'react';
 import { AuthProvider } from './contexts/AuthContext';
+import { ThemeProvider } from './contexts/ThemeContext';
 import { pushNotificationService } from './services/pushNotificationService';
 import { ProtectedRoute, PublicRoute } from './components/auth/ProtectedRoute';
 
 // Page imports
+import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import EmailVerificationPage from './pages/EmailVerificationPage';
@@ -37,6 +39,7 @@ function App() {
   }, []);
 
   return (
+    <ThemeProvider>
     <QueryClientProvider client={queryClient}>
       <Router>
         <AuthProvider>
@@ -136,11 +139,11 @@ function App() {
                 }
               />
 
-              {/* Redirect root to login for now to avoid loops */}
-              <Route path="/" element={<Navigate to="/login" replace />} />
+              {/* Public home page (logged-in users get a "Go to dashboard" button) */}
+              <Route path="/" element={<HomePage />} />
 
-              {/* Catch all route - redirect to login */}
-              <Route path="*" element={<Navigate to="/login" replace />} />
+              {/* Unknown paths go home */}
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>
 
@@ -184,6 +187,7 @@ function App() {
         </AuthProvider>
       </Router>
     </QueryClientProvider>
+    </ThemeProvider>
   );
 }
 

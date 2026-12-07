@@ -190,28 +190,28 @@ export function DashboardCharts({ usageStats }: DashboardChartsProps) {
       {/* Performance Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div className="card text-center">
-          <div className="text-2xl font-bold text-blue-600">
+          <div className="stat-num text-blue-600">
             {usage_stats.total_actions}
           </div>
           <div className="text-sm font-medium text-gray-900 mt-1">Total Actions</div>
           <div className="text-xs text-gray-500">Last {usage_stats.period_days} days</div>
         </div>
         <div className="card text-center">
-          <div className="text-2xl font-bold text-green-600">
+          <div className="stat-num text-green-600">
             {Math.round(usage_stats.average_processing_time || 0)}s
           </div>
           <div className="text-sm font-medium text-gray-900 mt-1">Avg Processing</div>
           <div className="text-xs text-gray-500">Per generation</div>
         </div>
         <div className="card text-center">
-          <div className="text-2xl font-bold text-purple-600">
+          <div className="stat-num text-purple-600">
             {Math.round((usage_stats.total_processing_time || 0) / 60)}m
           </div>
           <div className="text-sm font-medium text-gray-900 mt-1">Total Time</div>
           <div className="text-xs text-gray-500">Processing time</div>
         </div>
         <div className="card text-center">
-          <div className="text-2xl font-bold text-yellow-600">
+          <div className="stat-num text-yellow-600">
             {Object.keys(usage_stats.content_types_generated || {}).length}
           </div>
           <div className="text-sm font-medium text-gray-900 mt-1">Content Types</div>

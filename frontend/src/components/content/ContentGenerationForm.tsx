@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { CheckCircle2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -92,6 +93,14 @@ const languages = [
   { code: 'th', name: 'Thai' },
 ];
 
+/** A link pasted on the home page before signing in (see HomePage). Read once. */
+const PENDING_URL_KEY = 'afterword-pending-url';
+function takePendingUrl(): string {
+  const url = sessionStorage.getItem(PENDING_URL_KEY) ?? '';
+  sessionStorage.removeItem(PENDING_URL_KEY);
+  return url;
+}
+
 export function ContentGenerationForm() {
   const [selectedType, setSelectedType] = useState<string>('');
   const [selectedLanguage, setSelectedLanguage] = useState<string>('');
@@ -112,6 +121,7 @@ export function ContentGenerationForm() {
     getValues,
   } = useForm<ContentGenerationFormData>({
     resolver: zodResolver(contentGenerationSchema),
+    defaultValues: { url: takePendingUrl() },
   });
 
   const generateContentMutation = useMutation({
@@ -259,7 +269,7 @@ export function ContentGenerationForm() {
               <p className="mt-1 text-sm text-red-600">{errors.url.message}</p>
             )}
             {watchUrl && isValidYouTubeUrl(watchUrl) && (
-              <p className="mt-1 text-sm text-green-600">✓ Valid YouTube URL</p>
+              <p className="mt-1.5 flex items-center gap-1.5 text-sm text-green-600"><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Valid YouTube link</p>
             )}
           </div>
 

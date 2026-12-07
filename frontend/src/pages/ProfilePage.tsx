@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { AlertTriangle, BadgeCheck, Mail } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -243,18 +244,18 @@ export default function ProfilePage() {
                   )}
 
                   <div className="flex items-center space-x-4 text-sm text-gray-600">
-                    <span>📧 {user.email}</span>
+                    <span className="flex items-center gap-1.5"><Mail className="h-4 w-4" aria-hidden="true" />{user.email}</span>
                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${subscriptionTierColors[user.subscription_tier]}`}>
                       {user.subscription_tier.charAt(0).toUpperCase() + user.subscription_tier.slice(1)}
                     </span>
                     {user.is_verified ? (
-                      <span className="text-green-600 flex items-center">
-                        ✓ Verified
+                      <span className="text-green-600 flex items-center gap-1">
+                        <BadgeCheck className="h-4 w-4" aria-hidden="true" /> Verified
                       </span>
                     ) : (
                       <div className="flex items-center space-x-2">
-                        <span className="text-yellow-600 flex items-center">
-                          ⚠ Unverified
+                        <span className="text-yellow-600 flex items-center gap-1">
+                          <AlertTriangle className="h-4 w-4" aria-hidden="true" /> Unverified
                         </span>
                         <button className="text-xs text-blue-600 hover:text-blue-800 underline">
                           Resend Verification

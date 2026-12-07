@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { AlertTriangle, Monitor, Moon, Sun } from 'lucide-react';
+import { useTheme } from '../contexts/ThemeContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -64,6 +66,7 @@ type NotificationForm = z.infer<typeof notificationSchema>;
 type SecurityForm = z.infer<typeof securitySchema>;
 
 export default function SettingsPage() {
+  const { choice: themeChoice, setChoice: setThemeChoice } = useTheme();
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('usage');
@@ -220,7 +223,7 @@ export default function SettingsPage() {
         {/* Usage Overview */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <div className="card text-center">
-            <div className="text-3xl font-bold text-blue-600">
+            <div className="stat-num text-blue-600">
               {stats.actions_by_type.generate_content || 0}
             </div>
             <div className="text-sm font-medium text-gray-900 mt-1">Content Generated</div>
@@ -228,7 +231,7 @@ export default function SettingsPage() {
           </div>
           
           <div className="card text-center">
-            <div className="text-3xl font-bold text-green-600">
+            <div className="stat-num text-green-600">
               {formatWordCount(
                 Object.values(stats.content_types_generated).reduce((a: number, b: number) => a + b, 0) * 500
               )}
@@ -238,7 +241,7 @@ export default function SettingsPage() {
           </div>
           
           <div className="card text-center">
-            <div className="text-3xl font-bold text-purple-600">
+            <div className="stat-num text-purple-600">
               {stats.total_processing_time > 0 ? formatProcessingTime(stats.total_processing_time) : '0s'}
             </div>
             <div className="text-sm font-medium text-gray-900 mt-1">Processing Time</div>
@@ -505,28 +508,28 @@ export default function SettingsPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">
                   Theme
                 </label>
-                <div className="grid grid-cols-3 gap-3">
-                  {[
-                    { value: 'light', label: 'Light', icon: '☀️' },
-                    { value: 'dark', label: 'Dark', icon: '🌙' },
-                    { value: 'system', label: 'System', icon: '🖥️' }
-                  ].map((theme) => (
-                    <label key={theme.value} className="cursor-pointer">
-                      <input
-                        {...preferencesForm.register('theme')}
-                        type="radio"
-                        value={theme.value}
-                        className="sr-only"
-                      />
-                      <div className={`p-3 border-2 rounded-lg text-center transition-colors ${
-                        preferencesForm.watch('theme') === theme.value 
-                          ? 'border-blue-500 bg-blue-50' 
-                          : 'border-gray-200 hover:border-gray-300'
-                      }`}>
-                        <div className="text-2xl mb-1">{theme.icon}</div>
-                        <div className="text-sm font-medium">{theme.label}</div>
-                      </div>
-                    </label>
+                {/* Applies immediately and is saved in this browser (same as the header toggle). */}
+                <div className="grid grid-cols-3 gap-3" role="radiogroup" aria-label="Theme">
+                  {([
+                    { value: 'light', label: 'Light', Icon: Sun },
+                    { value: 'dark', label: 'Dark', Icon: Moon },
+                    { value: 'system', label: 'System', Icon: Monitor },
+                  ] as const).map(({ value, label, Icon }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={themeChoice === value}
+                      onClick={() => setThemeChoice(value)}
+                      className={`flex flex-col items-center gap-2 rounded-xl border-2 p-4 text-sm font-medium transition-colors ${
+                        themeChoice === value
+                          ? 'border-blue-500 bg-blue-50 text-gray-900'
+                          : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                      }`}
+                    >
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                      {label}
+                    </button>
                   ))}
                 </div>
               </div>
@@ -756,7 +759,7 @@ export default function SettingsPage() {
             <div className="space-y-4">
               <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
                 <div className="flex items-start">
-                  <div className="text-yellow-600 mr-2">⚠️</div>
+                  <AlertTriangle className="mr-2 mt-0.5 h-4 w-4 shrink-0 text-yellow-600" aria-hidden="true" />
                   <div>
                     <p className="text-sm font-medium text-yellow-800">
                       Browser Permission Required
