@@ -45,7 +45,7 @@ def create_share_link(
         user_limits = rate_limit_service.get_user_tier_limits(current_user)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"API rate limit exceeded. Your plan allows {user_limits['api_calls']} per hour. Please try again later."
+            detail=f"API rate limit exceeded. Your plan's limit is {user_limits['api_calls']}. Please try again later."
         )
     
     try:

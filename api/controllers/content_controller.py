@@ -11,6 +11,25 @@ import time
 import secrets
 
 class ContentController:
+    @staticmethod
+    def _with_title(video_title, video_channel, transcription):
+        """Give the model the video's real title and channel so it doesn't guess them."""
+        header = []
+        if video_title and video_title != "Unknown Video":
+            header.append(f"Video title: {video_title}")
+        if video_channel:
+            header.append(f"Channel: {video_channel}")
+        if not header:
+            return transcription
+        return "\n".join(header) + f"\n\nTranscript:\n{transcription}"
+
+    @staticmethod
+    def _default_title(video_title, content_type, url, version_number=None):
+        """Name new content after the video, e.g. "Me at the zoo · Notes (v1)"."""
+        source = video_title if video_title and video_title != "Unknown Video" else url
+        title = f"{source} · {content_type.capitalize()}"
+        return f"{title} (v{version_number})" if version_number else title
+
     def __init__(self):
         self.chatbot_handler = ChatbotHandler()
         self.content_handler = ContentHandler()
@@ -62,11 +81,8 @@ class ContentController:
         print(f"Generating content for {url} in specific folder {folder_id}")
         
         # Get video title for the new URL
-        video_title = None
-        try:
-            video_title = self.content_handler.get_video_title(url)
-        except:
-            pass
+        video = self.content_handler.get_video_details(url)
+        video_title, video_channel = video["title"], video["channel"]
         
         # Don't use versioning - create as standalone content in the folder
         version_number = 1  # Always start at 1 for new URL content
@@ -75,7 +91,7 @@ class ContentController:
         content_record = Content(
             user_id=user_id,
             folder_id=folder_id,
-            title=title or f"Generated {content_type} from {url}",
+            title=title or self._default_title(video_title, content_type, url),
             youtube_url=url,  # Use the new URL, not the folder's URL
             content_type=ContentType(content_type.upper()),
             status=ContentStatus.PROCESSING,
@@ -115,7 +131,7 @@ class ContentController:
                 },
                 {
                     "role": "user",
-                    "content": transcription
+                    "content": self._with_title(video_title, video_channel, transcription)
                 }
             ])
             
@@ -210,11 +226,8 @@ class ContentController:
         print(f"Generating content for {url} with content type {content_type}")
         
         # Get video title for folder creation
-        video_title = None
-        try:
-            video_title = self.content_handler.get_video_title(url)
-        except:
-            pass
+        video = self.content_handler.get_video_details(url)
+        video_title, video_channel = video["title"], video["channel"]
         
         # Get or create folder if folder_id not provided
         if not folder_id:
@@ -234,7 +247,7 @@ class ContentController:
         content_record = Content(
             user_id=user_id,
             folder_id=folder_id,
-            title=title or f"Generated {content_type} from {url} (v{version_number})",
+            title=title or self._default_title(video_title, content_type, url, version_number),
             youtube_url=url,
             content_type=ContentType(content_type.upper()),
             status=ContentStatus.PROCESSING,
@@ -274,7 +287,7 @@ class ContentController:
                 },
                 {
                     "role": "user",
-                    "content": transcription
+                    "content": self._with_title(video_title, video_channel, transcription)
                 }
             ])
             

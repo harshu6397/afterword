@@ -144,6 +144,15 @@ class EnhancedPromptBuilder:
         else:
             full_prompt = base_prompt
         
+        # Keep the output grounded in the video, whatever its length.
+        full_prompt += (
+            "\n\nGrounding rules (these override the template above):"
+            "\n- Use only facts that are in the transcript. Do not invent sources, names, numbers or examples."
+            "\n- Scale the length to the transcript: a short clip gets a short result."
+            "\n- Skip any template section the transcript gives you nothing for."
+            "\n- Never output bracketed placeholders such as [Topic] or [Estimated time]."
+        )
+
         # Add final instruction
         full_prompt += "\n\nBased on the following transcript, create the content according to all the above specifications:"
         

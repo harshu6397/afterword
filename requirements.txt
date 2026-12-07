@@ -1,50 +1,50 @@
-python-dotenv
-fastapi
-uvicorn
-gunicorn
-starlette
-pydantic
-pydantic[email]
-openai
-colorlog
-yt-dlp
-pydub
+python-dotenv==1.2.4
+fastapi==0.165.2
+uvicorn==0.55.0
+gunicorn==27.0.1
+starlette==1.10.0
+pydantic==2.14.4
+pydantic[email]==2.14.4
+openai==3.65.0
+colorlog==6.12.0
+yt-dlp>=2026.12.6  # keep current: YouTube changes break old versions
+pydub==0.25.1
 
 # Database and ORM
-sqlalchemy
-alembic
-psycopg2-binary
-asyncpg
+sqlalchemy==2.1.10
+alembic==1.20.1
+psycopg2-binary==2.9.13
+asyncpg==0.32.0
 
 # Authentication and Security
-python-jose[cryptography]
+python-jose[cryptography]==3.5.0
 passlib[bcrypt]==1.7.4
 bcrypt==4.0.1
-python-multipart
+python-multipart==0.0.34
 
 # Email services
-aiosmtplib
-jinja2
+aiosmtplib==5.1.3
+jinja2==3.1.6
 
 # Rate limiting and caching
-slowapi
-redis
+slowapi==0.1.10
+redis==8.2.0
 
 # Additional utilities
-aiofiles
-python-dateutil
-boto3  # AWS S3 integration
+aiofiles==25.1.0
+python-dateutil==2.9.0.post0
+boto3==1.44.19  # AWS S3 integration
 
 # Payment processing
-stripe
+stripe==17.1.0
 
 # File export functionality
-reportlab
-python-docx
-markdown
+reportlab==5.1.3
+python-docx==1.2.0
+markdown==3.11.4
 
 # Push Notifications
-firebase-admin
+firebase-admin==7.8.0
 
 # Web Push Notifications
-pywebpush
+pywebpush==2.5.0

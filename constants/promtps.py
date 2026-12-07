@@ -427,7 +427,7 @@ Each major concept should include:
 # 📚 Study Notes: [Video Title]
 
 ## 📊 Learning Overview
-- **Source:** [Creator] - [Video Title] ([Duration])
+- **Source:** [Video title] by [Channel] (use the title and channel given above the transcript)
 - **Subject:** [Primary Topic] | [Secondary Topics]
 - **Level:** [Difficulty] - [Reasoning]
 - **Study Time:** [Estimated hours for mastery]
