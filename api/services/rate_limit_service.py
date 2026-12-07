@@ -8,13 +8,11 @@ import redis
 from core.config import get_env_variable
 
 # Redis connection for rate limiting
+REDIS_HOST = get_env_variable("REDIS_HOST", "localhost")
+REDIS_PORT = int(get_env_variable("REDIS_PORT", "6379"))
+REDIS_DB = int(get_env_variable("REDIS_DB", "0"))
 try:
-    redis_client = redis.Redis(
-        host=get_env_variable("REDIS_HOST", "localhost"),
-        port=int(get_env_variable("REDIS_PORT", "6379")),
-        db=int(get_env_variable("REDIS_DB", "0")),
-        decode_responses=True
-    )
+    redis_client = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, db=REDIS_DB, decode_responses=True)
     redis_client.ping()  # Test connection
 except Exception as e:
     print(f"Redis connection failed: {e}. Using in-memory rate limiting.")
@@ -72,7 +70,7 @@ class CustomLimiter(Limiter):
     def __init__(self):
         super().__init__(
             key_func=get_user_identifier,
-            storage_uri=f"redis://localhost:6379" if redis_client else "memory://",
+            storage_uri=f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_DB}" if redis_client else "memory://",
             default_limits=["1000/hour"]  # Fallback limit
         )
     

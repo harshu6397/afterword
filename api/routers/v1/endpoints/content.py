@@ -4,6 +4,7 @@ from typing import List
 from database.connection import get_db
 from api.controllers.content_controller import content_controller
 from api.handlers.response_handler import success
+from api.services.transcribe_video_service import TranscriptionError
 from api.schemas.content_schemas import (
     ContentGenerationRequest, EditContentRequest, ContentUpdateRequest, ContentResponse, 
     ContentListItem, ContentDetail
@@ -51,7 +52,7 @@ def generate_content(
         user_limits = rate_limit_service.get_user_tier_limits(current_user)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Content generation rate limit exceeded. Your plan allows {user_limits['content_generation']} per hour. Please try again later."
+            detail=f"Content generation rate limit exceeded. Your plan's limit is {user_limits['content_generation']}. Please try again later."
         )
     
     try:
@@ -77,6 +78,8 @@ def generate_content(
             data=result,
             status_code=status.HTTP_201_CREATED
         )
+    except TranscriptionError as e:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -106,7 +109,7 @@ def edit_content(
         user_limits = rate_limit_service.get_user_tier_limits(current_user)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Content editing rate limit exceeded. Your plan allows {user_limits['content_editing']} per hour. Please try again later."
+            detail=f"Content editing rate limit exceeded. Your plan's limit is {user_limits['content_editing']}. Please try again later."
         )
     
     try:
@@ -425,7 +428,7 @@ def export_content_to_pdf(
         user_limits = rate_limit_service.get_user_tier_limits(current_user)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Export rate limit exceeded. Your plan allows {user_limits['export']} per hour. Please try again later."
+            detail=f"Export rate limit exceeded. Your plan's limit is {user_limits['export']}. Please try again later."
         )
     
     try:
@@ -476,7 +479,7 @@ def export_content_to_docx(
         user_limits = rate_limit_service.get_user_tier_limits(current_user)
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail=f"Export rate limit exceeded. Your plan allows {user_limits['export']} per hour. Please try again later."
+            detail=f"Export rate limit exceeded. Your plan's limit is {user_limits['export']}. Please try again later."
         )
     
     try:

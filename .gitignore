@@ -30,3 +30,8 @@ env/
 
 # Firebase
 firebase-service-account.json
+# Local tool settings
+.claude/
+
+# Local-only compose overrides
+docker-compose.override.yml

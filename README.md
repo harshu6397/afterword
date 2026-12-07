@@ -1,162 +1,133 @@
-# YT Notes Backend-24
+# YT-Notes
 
-YT Notes is a full-stack application designed to help users manage and organize their YouTube-related notes, tasks, and activities. It includes a **FastAPI backend** and a **React frontend**, with features like content generation, collaboration, and premium-tier functionalities.
+**Turn any YouTube video into study notes, a blog post or an article.** Paste a link, pick a format, and YT-Notes downloads the audio, transcribes it with OpenAI's speech-to-text model and writes structured content with GPT, grounded in what the video actually says.
 
----
+![A notes page generated from IBM Technology's "How Large Language Models Work"](docs/screenshot.jpg)
 
-## Prerequisites
-
-- **Conda Environment Manager** (for managing Python environments)
-- **Python 3.11**
-- **Docker** (optional, for containerized development and deployment)
-
----
-
-## Installation
-
-### 1. Setting up the Conda Environment
-To run this project, create a Conda environment named `yt-notes` with Python 3.11:
-
-```bash
-# Create a new Conda environment
-conda create -n yt-notes python=3.11 -y
-
-# Activate the environment
-conda activate yt-notes
-```
-
-### 2. Installing Dependencies
-Ensure you are in the project's root directory, then install the required dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Setting up Environment Variables
-- Copy the example `.env` file and rename it to `.env`:
-  ```bash
-  mv .env.example .env
-  ```
-- Update the `.env` file with your environment-specific variables (e.g., database credentials, API keys).
-
----
-
-## Running the Application
-
-### 1. Start the Development Server
-To start the FastAPI backend, ensure your `yt-notes` Conda environment is activated, then run:
-
-```bash
-uvicorn main:app --reload --port 5000
-```
-
-The backend will be available at: [http://localhost:5000](http://localhost:5000)
-
-### 2. Setting up the Database (Optional)
-If you are using MySQL as the database, follow these steps:
-
-- Create a database named `yt-notes` in MySQL:
-  ```sql
-  CREATE DATABASE yt-notes;
-  ```
-- Update the `.env` file with the following:
-  ```env
-  MYSQL_HOST=localhost
-  MYSQL_DATABASE=yt-notes
-  MYSQL_USER=root
-  MYSQL_PASSWORD=your-mysql-password
-  ```
-- Run Alembic migrations to create the necessary tables:
-  ```bash
-  alembic upgrade head
-  ```
-
----
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React_19-20232A?logo=react&logoColor=61DAFB)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
+![OpenAI](https://img.shields.io/badge/OpenAI-412991?logo=openai&logoColor=white)
+![Stripe](https://img.shields.io/badge/Stripe-635BFF?logo=stripe&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
 ## Features
 
-### Current Features
-1. **Login/Signup** with email and password (includes email verification).
-2. **Google Authentication** integration.
-3. **Firebase Integration** for user authentication and authorization.
-4. **Storage** of notes/blogs/articles using Firebase.
-5. **Improved UI/UX** with rate limiting for better user experience.
+- **Four content types:** study notes, blog post, article and translation.
+- **Customisable output:** language, tone, length, audience level and format (standard, Q&A, tutorial), plus free-text instructions.
+- **Folders and versions:** every video gets a folder; regenerating creates a new version, and older versions can be viewed and restored.
+- **Edit or "Update with AI":** change the result by hand in a Markdown editor, or describe the change and let the model rewrite it.
+- **Export** to PDF or Word (.docx).
+- **Share links** with a public read-only page.
+- **AI chat** sessions about your content.
+- **Accounts:** email sign-up with verification, JWT access and refresh tokens, password reset.
+- **Subscriptions** through Stripe Checkout and the billing portal, with per-plan rate limits stored in Redis.
+- **Optional extras:** S3 file storage and Firebase push notifications. Both switch off cleanly when not configured.
 
-### Premium Features (Planned)
-1. **GPU-Accelerated Content Generation** for faster processing.
-2. **Translation** of notes/blogs/articles into multiple languages.
-3. **Unlimited Content Generation** for premium users.
-4. **Custom Persona-Based Content** tailored to user preferences.
-5. **Integration with Platforms** like Medium, dev.to, and Hashnode.
-6. **Public and Private Modes** for content visibility.
-7. **Collaboration** with friends on shared content.
-8. **Batch Processing** for multiple YouTube videos or playlists.
-9. **Rich Content Editor** for advanced formatting.
+## How it works
 
----
-
-## Pricing Tiers
-
-### Tier 0 – Free
-- **Price:** $0/month
-- **Features:**
-  - Up to 5 video/day content generations.
-  - Basic editor for note/blog/article creation.
-  - No translation, customization, or advanced integrations.
-
-### Tier 1 – Essential
-- **Price:** $5/month
-- **Features:**
-  - GPU-accelerated content generation.
-  - Unlimited content generation.
-  - Public & private modes for content visibility.
-  - Full-featured editor for formatting and revisions.
-
-### Tier 2 – Advanced
-- **Price:** $10/month
-- **Features:**
-  - All Tier 1 features.
-  - Translation capabilities.
-  - Customized content generation.
-  - Content sharing with friends or colleagues.
-
-### Tier 3 – Premium
-- **Price:** $15/month
-- **Features:**
-  - All Tier 1 & Tier 2 features.
-  - Integration with Medium, dev.to, and Hashnode.
-  - Collaborative editing with friends or team members.
-  - Parallel YouTube video content generation.
-  - Complete YouTube playlist processing.
-
----
-
-## Development with Docker (Optional)
-
-### 1. Build and Run the Application
-To run the application in a containerized environment, use Docker Compose:
-
-```bash
-docker-compose up --build
+```text
+YouTube URL
+  │  validate link, read duration (yt-dlp, no download)
+  ▼
+Audio download ── mono 48 kbit/s MP3, in a temp folder per request
+  │  split into parts if over OpenAI's 25 MB upload limit
+  ▼
+OpenAI speech-to-text (gpt-4o-mini-transcribe)
+  ▼
+Prompt builder ── content-type template + options + grounding rules
+  │  + the video's real title and channel
+  ▼
+GPT ──► saved as a new version in the video's folder ──► React UI
 ```
 
-### 2. Access the Application
-- **Frontend:** [http://localhost:3000](http://localhost:3000)
-- **Backend API:** [http://localhost:8000](http://localhost:8000)
-- **API Documentation:** [http://localhost:8000/docs](http://localhost:8000/docs)
+Design choices worth noting:
 
----
+- **Hosted transcription instead of local Whisper.** Local Whisper pulls in PyTorch, which on Linux means several GB of CUDA libraries, and is slow on a CPU server. The API keeps the backend image small and costs about $0.003 per audio minute.
+- **One temporary folder per request**, deleted afterwards, so users working at the same time never touch each other's files.
+- **Clear errors.** Non-YouTube links, private videos, live streams and videos over the length limit get a 422 with a message the UI can show.
 
-## Contribution Guidelines
+## Tech stack
 
-We welcome contributions to improve YT Notes! Please follow these steps:
+| Layer | Tools |
+|---|---|
+| Backend | FastAPI, SQLAlchemy 2, Alembic, PostgreSQL 15, Redis 7, slowapi |
+| AI | OpenAI speech-to-text and chat models, yt-dlp, ffmpeg |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, TanStack Query, React Hook Form + Zod, Recharts |
+| Payments | Stripe Checkout, billing portal and webhooks |
+| Ops | Docker Compose (dev), Gunicorn + Uvicorn workers (prod `Dockerfile.prod`), nginx for the frontend |
 
-1. Fork the repository.
-2. Create a new branch for your feature or bug fix.
-3. Submit a pull request with a detailed description of your changes.
+## Run it locally
 
----
+You need Docker and an OpenAI API key.
+
+```bash
+git clone https://github.com/harshu6397/yt-notes.git
+cd yt-notes
+cp .env.example .env          # then set OPENAI_API_KEY and JWT_SECRET_KEY
+docker compose up -d --build
+docker compose exec backend alembic upgrade head
+```
+
+- App: http://localhost:3000
+- API docs: http://localhost:8000/backend/docs
+
+Sign-up sends a verification email. Without SMTP set up locally, mark your test user as verified:
+
+```bash
+docker compose exec postgres psql -U postgres -d yt_notes \
+  -c "UPDATE users SET is_verified = true WHERE email = 'you@example.com';"
+```
+
+If ports 5432, 6379, 8000 or 3000 are already taken, remap them in a `docker-compose.override.yml` (it is gitignored).
+
+## Configuration
+
+All settings come from environment variables; `.env.example` lists every one. The main ones:
+
+| Variable | Purpose | Default |
+|---|---|---|
+| `OPENAI_API_KEY` | Transcription and content generation | required |
+| `JWT_SECRET_KEY` | Signs access tokens | required |
+| `DB_*` | PostgreSQL connection | see `.env.example` |
+| `TRANSCRIBE_MODEL` | OpenAI speech-to-text model | `gpt-4o-mini-transcribe` |
+| `MAX_VIDEO_MINUTES` | Longest video accepted | `90` |
+| `REDIS_HOST` / `REDIS_PORT` | Rate-limit storage (falls back to memory) | `localhost` / `6379` |
+| `STRIPE_*` | Subscriptions | optional |
+| `AWS_*`, `S3_*` | File storage | optional |
+| `EMAIL_*`, `SENDER_*` | Verification and reset emails | required for sign-up emails |
+
+## Plans and limits
+
+| Plan | Generations | Edits | Exports |
+|---|---|---|---|
+| Free | 5 / hour | 10 / hour | 3 / hour |
+| Essential | 20 / hour | 50 / hour | 15 / hour |
+| Advanced | 50 / hour | 100 / hour | 50 / hour |
+| Premium | unlimited | unlimited | unlimited |
+
+## Project layout
+
+```text
+api/
+  routers/v1/endpoints/   HTTP routes (content, folders, auth, share, stripe, ai_chat, ...)
+  controllers/            request flow: create record → transcribe → generate → save
+  services/               transcription, OpenAI, exports, Stripe, S3, email, rate limits
+  utils/prompt_builder.py prompt assembly and grounding rules
+constants/promtps.py      templates for each content type
+database/                 SQLAlchemy models and connection
+alembic/                  migrations
+frontend/                 React + Vite app (served by nginx in Docker)
+```
+
+## Known limits
+
+- YouTube often blocks downloads from cloud-provider IP ranges. A production deployment may need a residential proxy or cookies for yt-dlp.
+- `yt-dlp` is deliberately left unpinned (`>=`): YouTube changes often and old versions stop working.
+- There is no automated test suite yet.
 
 ## License
 
-This project is licensed under the MIT License. See the `LICENSE` file for details.
+[MIT](LICENSE)

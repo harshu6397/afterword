@@ -3,6 +3,12 @@ import { apiClient } from '../lib/api';
 import type { User, LoginRequest, RegisterRequest } from '../types/api';
 import toast from 'react-hot-toast';
 
+// The API sends tiers in uppercase ("FREE"); the app compares lowercase ("free").
+const normalizeUser = (user: User): User => ({
+  ...user,
+  subscription_tier: (user.subscription_tier?.toLowerCase() ?? 'free') as User['subscription_tier'],
+});
+
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
@@ -35,7 +41,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (apiClient.isAuthenticated()) {
           try {
             const userData = await apiClient.getCurrentUser();
-            setUser(userData);
+            setUser(normalizeUser(userData));
           } catch (error) {
             console.error('Failed to get current user, clearing tokens:', error);
             // Clear invalid tokens
@@ -56,7 +62,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Don't set loading state for login attempts to prevent unnecessary re-renders
     try {
       const authResponse = await apiClient.login(data);
-      setUser(authResponse.user);
+      setUser(normalizeUser(authResponse.user));
       toast.success('Login successful!');
     } catch (error: any) {
       console.error('Login error:', error);
@@ -69,7 +75,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     // Don't set loading state for register attempts to prevent unnecessary re-renders
     try {
       const authResponse = await apiClient.register(data);
-      setUser(authResponse.user);
+      setUser(normalizeUser(authResponse.user));
       toast.success('Registration successful! Please check your email for verification.');
     } catch (error: any) {
       console.error('Register error:', error);
@@ -94,7 +100,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       if (apiClient.isAuthenticated()) {
         const userData = await apiClient.getCurrentUser();
-        setUser(userData);
+        setUser(normalizeUser(userData));
       }
     } catch (error) {
       console.error('Failed to refresh user:', error);

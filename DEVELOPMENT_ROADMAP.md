@@ -7,7 +7,7 @@ YT-Notes is an AI-powered platform that transforms YouTube videos into high-qual
 
 ### ✅ **Implemented Features**
 - [x] FastAPI backend with clean architecture
-- [x] YouTube video transcription (yt-dlp + Whisper)
+- [x] YouTube video transcription (yt-dlp + OpenAI speech-to-text)
 - [x] AI content generation (OpenAI GPT)
 - [x] Multiple content types (Blog, Notes, Articles, Translation)
 - [x] Content editing capabilities

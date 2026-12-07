@@ -37,6 +37,8 @@ class Config:
     
     # OpenAI settings
     OPENAI_API_KEY = get_env_variable("OPENAI_API_KEY")
+    TRANSCRIBE_MODEL = get_env_variable("TRANSCRIBE_MODEL", "gpt-4o-mini-transcribe")
+    MAX_VIDEO_MINUTES = int(get_env_variable("MAX_VIDEO_MINUTES", "90"))
     
     # Database settings
     DB_HOST = get_env_variable("DB_HOST")

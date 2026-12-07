@@ -7,27 +7,25 @@ class ContentHandler:
         return transcribe(url)
     
     def get_video_title(self, url: str) -> str:
-        """Extract YouTube video title from URL"""
+        return self.get_video_details(url)["title"]
+
+    def get_video_details(self, url: str) -> dict:
+        """Title and channel name from YouTube's public oEmbed endpoint."""
+        unknown = {"title": "Unknown Video", "channel": None}
         try:
-            # Extract video ID from URL
             video_id = self._extract_video_id(url)
             if not video_id:
-                return "Unknown Video"
-            
-            # Use YouTube oEmbed API to get video title
+                return unknown
             oembed_url = f"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={video_id}&format=json"
             response = requests.get(oembed_url, timeout=10)
-            
-            if response.status_code == 200:
-                data = response.json()
-                return data.get('title', 'Unknown Video')
-            
-            return "Unknown Video"
-            
+            if response.status_code != 200:
+                return unknown
+            data = response.json()
+            return {"title": data.get("title") or "Unknown Video", "channel": data.get("author_name")}
         except Exception as e:
-            print(f"Error getting video title: {e}")
-            return "Unknown Video"
-    
+            print(f"Error getting video details: {e}")
+            return unknown
+
     def _extract_video_id(self, url: str) -> str:
         """Extract YouTube video ID from various URL formats"""
         patterns = [
