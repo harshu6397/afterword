@@ -1,5 +1,7 @@
-<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="512" height="512" rx="64" fill="#3B82F6"/>
-  <text x="256" y="290" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="128" font-weight="bold">YT</text>
-  <text x="256" y="370" text-anchor="middle" fill="white" font-family="Arial, sans-serif" font-size="48">Notes</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Afterword">
+  <rect width="64" height="64" rx="16" fill="#16181d"/>
+  <path d="M21.5 13.8 Q18.5 12.9 18.5 16.2 L18.5 47.8 Q18.5 51.1 21.5 50.2 C33.5 46.2 44.5 39.6 52.4 32.6 Q53.1 32 52.4 31.4 C44.5 24.4 33.5 17.8 21.5 13.8 Z" fill="#ff5a3c"/>
+  <path d="M51.6 32 H36.5" stroke="#16181d" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="33.4" cy="32" r="3.3" fill="#16181d"/>
+  <rect x="14" y="53" width="36" height="4.2" rx="2.1" fill="#ffd84d" transform="rotate(-2 32 55)"/>
 </svg>

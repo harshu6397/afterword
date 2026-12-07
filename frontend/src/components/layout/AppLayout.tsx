@@ -15,6 +15,8 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { SubscriptionModal } from '../modals/SubscriptionModal';
 import { NotificationCenter } from '../notifications/NotificationCenter';
+import { Logo } from '../ui/Logo';
+import { ThemeToggle } from '../ui/ThemeToggle';
 import { AIChatModal } from '../ai/AIChatModal';
 import { WebSearchModal } from '../ai/WebSearchModal';
 import { QuizGeneratorModal } from '../ai/QuizGeneratorModal';
@@ -96,9 +98,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             </div>
             <div className="flex grow flex-col gap-y-5 overflow-y-auto bg-white px-6 pb-2">
               <div className="flex h-16 shrink-0 items-center">
-                <Link to="/dashboard" className="text-xl font-bold text-primary-600">
-                  YT-Notes
-                </Link>
+                <Logo to="/dashboard" />
               </div>
               <nav className="flex flex-1 flex-col">
                 <ul role="list" className="flex flex-1 flex-col gap-y-7">
@@ -110,10 +110,10 @@ export function AppLayout({ children }: AppLayoutProps) {
                           <li key={item.name}>
                             <Link
                               to={item.href}
-                              className={`group flex gap-x-3 rounded-md p-2 text-sm leading-6 font-semibold ${
+                              className={`group relative flex gap-x-3 rounded-xl px-3 py-2 text-sm leading-6 font-medium transition ${
                                 isActive
-                                  ? 'bg-gray-50 text-primary-600'
-                                  : 'text-gray-700 hover:text-primary-600 hover:bg-gray-50'
+                                  ? 'bg-gray-100 text-gray-900 before:absolute before:-left-2 before:top-2 before:bottom-2 before:w-1 before:rounded-full before:bg-blue-500'
+                                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                               }`}
                             >
                               <item.icon className="h-6 w-6 shrink-0" />
@@ -209,11 +209,9 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Desktop sidebar */}
       <div className="hidden lg:fixed lg:inset-y-0 lg:z-50 lg:flex lg:w-72 lg:flex-col">
-        <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-gray-200 bg-white px-6">
+        <div className="flex grow flex-col gap-y-5 overflow-y-auto border-r border-gray-200 bg-gray-50 px-6">
           <div className="flex h-16 shrink-0 items-center">
-            <Link to="/dashboard" className="text-xl font-bold text-primary-600">
-              YT-Notes
-            </Link>
+            <Logo to="/dashboard" />
           </div>
           <nav className="flex flex-1 flex-col">
             <ul role="list" className="flex flex-1 flex-col gap-y-7">
@@ -225,10 +223,10 @@ export function AppLayout({ children }: AppLayoutProps) {
                       <li key={item.name}>
                         <Link
                           to={item.href}
-                          className={`group flex gap-x-3 rounded-md p-2 text-sm leading-6 font-semibold ${
+                          className={`group relative flex gap-x-3 rounded-xl px-3 py-2 text-sm leading-6 font-medium transition ${
                             isActive
-                              ? 'bg-gray-50 text-primary-600'
-                              : 'text-gray-700 hover:text-primary-600 hover:bg-gray-50'
+                              ? 'bg-gray-100 text-gray-900 before:absolute before:-left-2 before:top-2 before:bottom-2 before:w-1 before:rounded-full before:bg-blue-500'
+                              : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'
                           }`}
                         >
                           <item.icon className="h-6 w-6 shrink-0" />
@@ -341,7 +339,7 @@ export function AppLayout({ children }: AppLayoutProps) {
 
       {/* Main content */}
       <div className="lg:pl-72">
-        <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-x-4 border-b border-gray-200 bg-white px-4 shadow-sm sm:gap-x-6 sm:px-6 lg:px-8">
+        <div className="sticky top-0 z-40 flex h-16 shrink-0 items-center gap-x-4 border-b border-gray-200 bg-gray-50/85 px-4 backdrop-blur-md sm:gap-x-6 sm:px-6 lg:px-8 dark:!bg-[#0b0e14]/80">
           <button
             type="button"
             className="-m-2.5 p-2.5 text-gray-700 lg:hidden"
@@ -358,6 +356,7 @@ export function AppLayout({ children }: AppLayoutProps) {
               {/* This could be a search bar in the future */}
             </div>
             <div className="flex items-center gap-x-4 lg:gap-x-6">
+              <ThemeToggle />
               {/* Notification Center */}
               <NotificationCenter />
               <div className="hidden lg:block lg:h-6 lg:w-px lg:bg-gray-200" />
@@ -366,7 +365,7 @@ export function AppLayout({ children }: AppLayoutProps) {
               <div className="relative" ref={dropdownRef}>
                 <button
                   onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                  className="flex items-center space-x-3 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                  className="flex items-center space-x-3 text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
                 >
                   {user?.avatar_url ? (
                     <img
@@ -423,7 +422,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           </div>
         </div>
 
-        <main className="py-8">
+        <main className="app-main py-8">
           <div className="px-4 sm:px-6 lg:px-8">{children}</div>
         </main>
       </div>

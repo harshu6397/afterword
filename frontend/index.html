@@ -2,12 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/icon-192x192.svg" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>YT Notes - AI Content Generator</title>
+    <title>Afterword · Turn YouTube videos into notes, posts and articles</title>
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#3B82F6" />
-    <meta name="description" content="Generate AI-powered content from YouTube videos with advanced customization options" />
+    <meta name="theme-color" content="#16181d" />
+    <script>
+      // Apply the saved theme before first paint, so dark mode never flashes white.
+      (function () {
+        try {
+          var saved = localStorage.getItem('afterword-theme');
+          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (dark) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+    <meta name="description" content="Paste a YouTube link and get study notes, a blog post or an article in seconds, written from what the video actually says." />
   </head>
   <body>
     <div id="root"></div>

@@ -19,14 +19,14 @@ class EmailService:
         """Define email templates"""
         return {
             "verification": {
-                "subject": "Verify Your YT-Notes Account",
+                "subject": "Verify Your Afterword Account",
                 "template": """
                 <html>
                 <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
                     <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
-                        <h2 style="color: #2c3e50;">Welcome to YT-Notes!</h2>
+                        <h2 style="color: #2c3e50;">Welcome to Afterword!</h2>
                         <p>Hello {{ user_name }},</p>
-                        <p>Thank you for registering with YT-Notes. To complete your registration, please verify your email address by clicking the button below:</p>
+                        <p>Thank you for registering with Afterword. To complete your registration, please verify your email address by clicking the button below:</p>
                         
                         <div style="text-align: center; margin: 30px 0;">
                             <a href="{{ verification_url }}" 
@@ -40,12 +40,12 @@ class EmailService:
                         
                         <p>This verification link will expire in 24 hours.</p>
                         
-                        <p>If you didn't create an account with YT-Notes, please ignore this email.</p>
+                        <p>If you didn't create an account with Afterword, please ignore this email.</p>
                         
                         <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
                         <p style="font-size: 14px; color: #666;">
                             Best regards,<br>
-                            The YT-Notes Team
+                            The Afterword Team
                         </p>
                     </div>
                 </body>
@@ -53,14 +53,14 @@ class EmailService:
                 """
             },
             "password_reset": {
-                "subject": "Reset Your YT-Notes Password",
+                "subject": "Reset Your Afterword Password",
                 "template": """
                 <html>
                 <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
                     <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
                         <h2 style="color: #2c3e50;">Password Reset Request</h2>
                         <p>Hello {{ user_name }},</p>
-                        <p>We received a request to reset your password for your YT-Notes account.</p>
+                        <p>We received a request to reset your password for your Afterword account.</p>
                         
                         <div style="text-align: center; margin: 30px 0;">
                             <a href="{{ reset_url }}" 
@@ -79,7 +79,7 @@ class EmailService:
                         <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
                         <p style="font-size: 14px; color: #666;">
                             Best regards,<br>
-                            The YT-Notes Team
+                            The Afterword Team
                         </p>
                     </div>
                 </body>
@@ -87,14 +87,14 @@ class EmailService:
                 """
             },
             "welcome": {
-                "subject": "Welcome to YT-Notes - Your AI Content Creation Journey Begins!",
+                "subject": "Welcome to Afterword - Your AI Content Creation Journey Begins!",
                 "template": """
                 <html>
                 <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
                     <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
-                        <h2 style="color: #27ae60;">Welcome to YT-Notes!</h2>
+                        <h2 style="color: #27ae60;">Welcome to Afterword!</h2>
                         <p>Hello {{ user_name }},</p>
-                        <p>Congratulations! Your email has been verified and your YT-Notes account is now active.</p>
+                        <p>Congratulations! Your email has been verified and your Afterword account is now active.</p>
                         
                         <h3 style="color: #2c3e50;">What's Next?</h3>
                         <ul style="padding-left: 20px;">
@@ -123,7 +123,7 @@ class EmailService:
                         <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
                         <p style="font-size: 14px; color: #666;">
                             Happy creating!<br>
-                            The YT-Notes Team
+                            The Afterword Team
                         </p>
                     </div>
                 </body>
@@ -131,7 +131,7 @@ class EmailService:
                 """
             },
             "usage_limit_warning": {
-                "subject": "YT-Notes Usage Limit Warning",
+                "subject": "Afterword Usage Limit Warning",
                 "template": """
                 <html>
                 <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
@@ -146,7 +146,7 @@ class EmailService:
                             <p><strong>Exports:</strong> {{ export_used }}/{{ export_limit }}</p>
                         </div>
                         
-                        <p>To continue using YT-Notes without interruption, consider upgrading your subscription:</p>
+                        <p>To continue using Afterword without interruption, consider upgrading your subscription:</p>
                         
                         <div style="text-align: center; margin: 30px 0;">
                             <a href="{{ upgrade_url }}" 
@@ -158,7 +158,7 @@ class EmailService:
                         <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
                         <p style="font-size: 14px; color: #666;">
                             Best regards,<br>
-                            The YT-Notes Team
+                            The Afterword Team
                         </p>
                     </div>
                 </body>

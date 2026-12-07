@@ -1,36 +1,56 @@
 /** @type {import('tailwindcss').Config} */
+import darkTheme from './tailwind.dark-theme.js';
+
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"Inter Variable"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['"DM Serif Display"', 'ui-serif', 'Georgia', 'serif'],
+        mono: ['"JetBrains Mono Variable"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
       colors: {
-        primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
+        // Brand palette, shared with the home page. Remapping the stock scales here
+        // re-themes every existing bg-blue-600 / text-gray-900 in the app at once.
+        gray: {
+          50: '#f6f2ea', // paper
+          100: '#efe9de',
+          200: '#e3dccf',
+          300: '#cfc6b6',
+          400: '#a39a8a',
+          500: '#776f63',
+          600: '#58524a',
+          700: '#423d37',
+          800: '#2a2722',
+          900: '#16181d', // ink
+          950: '#0b0e14',
         },
-        secondary: {
-          50: '#f9fafb',
-          100: '#f3f4f6',
-          200: '#e5e7eb',
-          300: '#d1d5db',
-          400: '#9ca3af',
-          500: '#6b7280',
-          600: '#4b5563',
-          700: '#374151',
-          800: '#1f2937',
-          900: '#111827',
-        }
+        blue: {
+          // coral "record" red; 600 is the button colour (4.6:1 with white text)
+          50: '#fff4f0',
+          100: '#ffe4db',
+          200: '#ffc6b4',
+          300: '#ffa087',
+          400: '#ff7a5c',
+          500: '#ff5a3c',
+          600: '#c8452d',
+          700: '#a83a26',
+          800: '#87301f',
+          900: '#6b271b',
+        },
+        // gold: premium and highlights (replaces stock purple/violet); 600 carries white text
+        purple: { 50: '#fff9e8', 100: '#fff0c2', 200: '#ffe08f', 300: '#ffd04d', 400: '#f5b82e', 500: '#d9951a', 600: '#9e620a', 700: '#834f08', 800: '#683f09', 900: '#53330b' },
+        violet: { 50: '#fff9e8', 100: '#fff0c2', 200: '#ffe08f', 300: '#ffd04d', 400: '#f5b82e', 500: '#d9951a', 600: '#9e620a', 700: '#834f08', 800: '#683f09', 900: '#53330b' },
+        // pink only appeared in gradients next to purple; keep it in the coral family
+        pink: { 50: '#fff4f0', 100: '#ffe4db', 200: '#ffc6b4', 300: '#ffa087', 400: '#ff7a5c', 500: '#f0553a', 600: '#c8452d', 700: '#a83a26', 800: '#87301f', 900: '#6b271b' },
+        highlight: '#ffd84d',
+        paper: '#fbf8f1',
+        ink: '#16181d',
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',
@@ -49,5 +69,5 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [darkTheme],
 }

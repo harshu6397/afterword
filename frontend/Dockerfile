@@ -8,10 +8,10 @@ WORKDIR /app
 RUN apk add --no-cache dumb-init
 
 # Copy package files
-COPY package.json ./
+COPY package.json package-lock.json ./
 
 # Install dependencies (including devDependencies for build)
-RUN npm install --cache .npm --prefer-offline
+RUN npm ci --no-audit --no-fund
 
 # Copy source code
 COPY . .

@@ -92,6 +92,14 @@ const languages = [
   { code: 'th', name: 'Thai' },
 ];
 
+/** A link pasted on the home page before signing in (see HomePage). Read once. */
+const PENDING_URL_KEY = 'afterword-pending-url';
+function takePendingUrl(): string {
+  const url = sessionStorage.getItem(PENDING_URL_KEY) ?? '';
+  sessionStorage.removeItem(PENDING_URL_KEY);
+  return url;
+}
+
 export function ContentGenerationForm() {
   const [selectedType, setSelectedType] = useState<string>('');
   const [selectedLanguage, setSelectedLanguage] = useState<string>('');
@@ -112,6 +120,7 @@ export function ContentGenerationForm() {
     getValues,
   } = useForm<ContentGenerationFormData>({
     resolver: zodResolver(contentGenerationSchema),
+    defaultValues: { url: takePendingUrl() },
   });
 
   const generateContentMutation = useMutation({

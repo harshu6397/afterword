@@ -1,5 +1,5 @@
 // Service Worker for Push Notifications
-const CACHE_NAME = 'yt-notes-v1';
+const CACHE_NAME = 'afterword-v2';
 const urlsToCache = [
   '/',
   '/manifest.json'
@@ -34,11 +34,11 @@ function handlePushEvent(event) {
   console.log('Handling push event:', event);
 
   let notificationData = {
-    title: 'YT Notes',
+    title: 'Afterword',
     body: 'You have a new notification',
     icon: '/icon-192x192.svg',
     badge: '/badge-72x72.svg',
-    tag: 'yt-notes-notification',
+    tag: 'afterword-notification',
     data: {}
   };
 

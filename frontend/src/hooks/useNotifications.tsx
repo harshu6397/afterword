@@ -201,7 +201,7 @@ export const useNotifications = () => {
   const sendTestNotificationMutation = useMutation({
     mutationFn: () => apiClient.sendTestNotification({
       title: 'Test Notification',
-      body: 'This is a test notification from YT Notes'
+      body: 'This is a test notification from Afterword'
     }),
     onSuccess: () => {
       toast.success('Test notification sent!');

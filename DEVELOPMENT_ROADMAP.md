@@ -1,7 +1,7 @@
-# YT-Notes Development Roadmap 🚀
+# Afterword Development Roadmap 🚀
 
 ## Project Overview
-YT-Notes is an AI-powered platform that transforms YouTube videos into high-quality content (blogs, notes, articles) with tiered subscription plans and advanced features.
+Afterword is an AI-powered platform that transforms YouTube videos into high-quality content (blogs, notes, articles) with tiered subscription plans and advanced features.
 
 ## Current State Assessment ✅
 

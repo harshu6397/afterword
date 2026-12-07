@@ -456,7 +456,7 @@ class NotificationController:
                 'user_id': user_id,
                 'type': 'ACCOUNT_VERIFIED',
                 'title': 'Account Verified! ✅',
-                'body': 'Your email has been verified successfully. Welcome to YT Notes!',
+                'body': 'Your email has been verified successfully. Welcome to Afterword!',
                 'icon_url': '/icons/verified.png',
                 'action_url': '/dashboard'
             }
